@@ -1,6 +1,6 @@
 #include <stdio.h>
 #include "raylib.h"
-#include "../include/LeitorMapas.h"
+#include "ler-mapas.h"
 
 int main(void) {
     int faseAtual = 1;
