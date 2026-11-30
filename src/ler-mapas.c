@@ -2,7 +2,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "raylib.h"
-#include "../include/LeitorMapas.h"
+#include "ler-mapas.h"
 
 void liberarMapa(DadosMapa *dados) {
     if (dados == NULL || dados->terreno == NULL) {

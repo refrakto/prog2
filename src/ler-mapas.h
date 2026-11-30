@@ -1,5 +1,5 @@
-#ifndef LEITOR_MAPAS_H
-#define LEITOR_MAPAS_H
+#ifndef LER_MAPAS_H
+#define LER_MAPAS_H
 
 #define MAPA_LINHAS 20
 #define MAPA_COLUNAS 40
