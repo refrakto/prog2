@@ -29,7 +29,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 ARG RAYLIB_VERSION=6.2
 COPY build-raylib.sh /tmp/build-raylib.sh
-RUN bash /tmp/build-raylib.sh "${RAYLIB_VERSION}" \
+RUN RAYLIB_BUILD_NATIVE=0 bash /tmp/build-raylib.sh "${RAYLIB_VERSION}" \
     && rm /tmp/build-raylib.sh
 
 WORKDIR /workspace

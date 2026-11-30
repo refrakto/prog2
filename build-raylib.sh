@@ -2,6 +2,15 @@
 set -euxo pipefail
 
 raylib_version="${1:?Usage: build-raylib.sh RAYLIB_VERSION}"
+build_native="${RAYLIB_BUILD_NATIVE:-1}"
+
+case "${build_native}" in
+    0|1) ;;
+    *)
+        printf 'RAYLIB_BUILD_NATIVE must be 0 or 1\n' >&2
+        exit 2
+        ;;
+esac
 
 # Clonar o codigo fonte do raylib.
 git clone --depth 1 --branch "${raylib_version}" \
@@ -37,6 +46,16 @@ target_sysroot="$("${target_cc}" -print-sysroot)"
     libxrandr-dev \
     libxi-dev
 
+# Install a native Linux build for development inside the container.
+if [[ "${build_native}" == "1" ]]; then
+    cmake -S /tmp/raylib -B /tmp/build-linux-native -G Ninja \
+        -DCMAKE_BUILD_TYPE=Release \
+        -DCMAKE_INSTALL_PREFIX=/usr \
+        -DINCLUDE_EVERYTHING=ON
+    cmake --build /tmp/build-linux-native
+    cmake --install /tmp/build-linux-native
+fi
+
 # Compilar raylib para Linux usando o sysroot do Ubuntu 20.04.
 cmake -S /tmp/raylib -B /tmp/build-linux -G Ninja \
     -DCMAKE_TOOLCHAIN_FILE="${OBGGCC_HOME}/build/cmake/x86_64-unknown-linux-gnu2.31.cmake" \
@@ -68,4 +87,4 @@ cmake --build /tmp/build-win
 cmake --install /tmp/build-win
 
 # Remove temporary source and build directories.
-rm -rf /tmp/raylib /tmp/build-linux /tmp/build-win /opt/toolchain-ucrt64.cmake
+rm -rf /tmp/raylib /tmp/build-linux-native /tmp/build-linux /tmp/build-win /opt/toolchain-ucrt64.cmake
