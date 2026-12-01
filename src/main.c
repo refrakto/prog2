@@ -1,5 +1,6 @@
 #include <stdio.h>
 #include "raylib.h"
+#include "bolsa.h"
 #include "ler-mapas.h"
 
 int main(void) {
