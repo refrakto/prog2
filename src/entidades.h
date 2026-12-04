@@ -1,5 +1,5 @@
-#ifndef MOVIMENTACAO_H
-#define MOVIMENTACAO_H
+#ifndef ENTIDADES_H
+#define ENTIDADES_H
 
 #include "tipos.h"
 #include <stdbool.h>

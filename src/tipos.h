@@ -1,7 +1,7 @@
 #ifndef TIPOS_H
 #define TIPOS_H
 
-#include "stdbool.h"
+#include <stdbool.h>
 
 #define MAPA_LINHAS 20
 #define MAPA_COLUNAS 40
@@ -10,12 +10,12 @@
 #define CAPACIDADE_PILHA 3
 
 typedef enum {
-  MENU_INICIAL,
-  JOGO,
-  MENU_PAUSA,
-  FIM_VENCEU,
-  FIM_PERDEU,
-  FIM_ERRO,
+    MENU_INICIAL,
+    JOGO,
+    MENU_PAUSA,
+    FIM_VENCEU,
+    FIM_PERDEU,
+    FIM_ERRO,
 } Tela;
 
 // Exigência 2.17: struct obrigatória com linha e coluna

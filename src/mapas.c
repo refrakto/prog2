@@ -1,13 +1,10 @@
-
-
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
-#include "ler-mapas.h"
 #include "tipos.h"
 
-void liberarMapa(Mapa *dados) {
+void LiberarMapa(Mapa *dados) {
     if (dados == NULL || dados->terreno == NULL) {
         return;
     }
@@ -18,7 +15,7 @@ void liberarMapa(Mapa *dados) {
     dados->terreno = NULL;
 }
 
-static int lerArquivoMapa(const char *caminhoArquivo, Mapa *dados) {
+static int LerArquivoMapa(const char *caminhoArquivo, Mapa *dados) {
     FILE *arquivo = fopen(caminhoArquivo, "r");
     if (arquivo == NULL) {
         return 0;
@@ -64,7 +61,7 @@ static int lerArquivoMapa(const char *caminhoArquivo, Mapa *dados) {
     char linhaBuffer[MAX_ELEMENTOS];
     for (int i = 0; i < MAPA_LINHAS; i++) {
         if (fgets(linhaBuffer, sizeof(linhaBuffer), arquivo) == NULL) {
-            liberarMapa(dados);
+            LiberarMapa(dados);
             fclose(arquivo);
             return 0;
         }
@@ -72,7 +69,7 @@ static int lerArquivoMapa(const char *caminhoArquivo, Mapa *dados) {
         linhaBuffer[strcspn(linhaBuffer, "\r\n")] = '\0';
 
         if ((int)strlen(linhaBuffer) < MAPA_COLUNAS) {
-            liberarMapa(dados);
+            LiberarMapa(dados);
             fclose(arquivo);
             return 0;
         }
@@ -115,14 +112,14 @@ static int lerArquivoMapa(const char *caminhoArquivo, Mapa *dados) {
 
     // Validação obrigatória: todo mapa precisa ter Jogador (P) e Saída (S)
     if (dados->jogadorInicial.linha == -1 || dados->saida.linha == -1) {
-        liberarMapa(dados);
+        LiberarMapa(dados);
         return 0;
     }
 
     return 1;
 }
 
-int carregarFase(int numeroFase, Mapa *dados) {
+int CarregarFase(int numeroFase, Mapa *dados) {
     if (dados == NULL || numeroFase <= 0)
         return 0;
 
@@ -130,11 +127,19 @@ int carregarFase(int numeroFase, Mapa *dados) {
 
     // 1. Tenta primeiro na pasta raiz de execução (padrão da avaliação)
     snprintf(caminho, sizeof(caminho), "mapa%d.txt", numeroFase);
-    if (lerArquivoMapa(caminho, dados)) {
+    if (LerArquivoMapa(caminho, dados)) {
         return 1;
     }
 
     // 2. Se não achar na raiz, tenta na pasta include/mapas/
     snprintf(caminho, sizeof(caminho), "include/mapas/mapa%d.txt", numeroFase);
-    return lerArquivoMapa(caminho, dados);
+    return LerArquivoMapa(caminho, dados);
+}
+
+void AtualizarPortoes(bool *portoes_abertos, float *tempo_portoes, float dt) {
+    *tempo_portoes += dt;
+    if (*tempo_portoes >= 4.0f) {
+        *portoes_abertos = !(*portoes_abertos);
+        *tempo_portoes -= 4.0f;
+    }
 }

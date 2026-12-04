@@ -3,6 +3,17 @@
 
 #include "tipos.h"
 
-void desenhar(Tela tela, Save *jogo);
+void DesenharInicio();
+
+void DesenharPausa();
+
+void DesenharVenceu();
+
+void DesenharPerdeu(Save *jogo);
+
+void DesenharErro();
+
+// Desenha o mapa 20x40 (cada bloco 40x40px),
+void DesenharFase(const Mapa *mapa, bool portoesAbertos);
 
 #endif
