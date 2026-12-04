@@ -1,14 +1,15 @@
-#include "ler-mapas.h"
-#include "movimentacao.h"
-#include "raylib.h"
-#include "telas.h"
-#include "tipos.h"
+#include <raylib.h>
 #include <stdio.h>
 #include <stdlib.h>
 
-int alocacoes(Save *jogo) {
+#include "mapas.h"
+#include "movimentacao.h"
+#include "telas.h"
+#include "tipos.h"
+
+int Alocacoes(Save *jogo) {
     jogo->mapa = malloc(sizeof(Mapa));
-    if (jogo->mapa == NULL || !carregarFase(jogo->fase, jogo->mapa)) {
+    if (jogo->mapa == NULL || !CarregarFase(jogo->fase, jogo->mapa)) {
         printf("Erro critico: mapa1.txt nao encontrado ou invalido!\n");
         free(jogo->mapa);
         return 1;
@@ -19,13 +20,16 @@ int alocacoes(Save *jogo) {
 }
 
 int main() {
-    Save jogo;
+    Save jogo = {0};
     Tela tela = JOGO;
     jogo.fase = 1;
+    jogo.portoes_abertos = true;
+    float tempo_portoes = 0.0f;
     // bool jogoZerado;
 
     int erro;
-    if ((erro = alocacoes(&jogo))) return erro;
+    if ((erro = Alocacoes(&jogo)))
+        return erro;
 
     InitWindow(1600, 880, "Projeto Prog2 - Teste das 3 Fases");
     SetTargetFPS(60);
@@ -34,13 +38,32 @@ int main() {
 
         float dt = GetFrameTime();
 
-        AtualizarJogador(&jogo.jogador, jogo.mapa->terreno,
-                         jogo.portoes_abertos, dt);
-        AtualizarZumbis(jogo.zumbis, jogo.mapa->qtdZumbis, jogo.mapa->terreno,
-                        jogo.portoes_abertos, dt);
-
-        desenhar(tela, &jogo);
+        switch (tela) {
+        case JOGO:
+            AtualizarPortoes(&(jogo.portoes_abertos), &tempo_portoes, dt);
+            AtualizarJogador(&jogo.jogador, jogo.mapa->terreno,
+                             jogo.portoes_abertos, dt);
+            AtualizarZumbis(jogo.zumbis, jogo.mapa->qtdZumbis,
+                            jogo.mapa->terreno, jogo.portoes_abertos, dt);
+            DesenharFase(jogo.mapa, jogo.portoes_abertos);
+            break;
+        case MENU_INICIAL:
+            DesenharInicio();
+            break;
+        case MENU_PAUSA:
+            DesenharPausa();
+            break;
+        case FIM_VENCEU:
+            DesenharVenceu();
+            break;
+        case FIM_PERDEU:
+            DesenharPerdeu(&jogo);
+            break;
+        default:
+            DesenharErro();
+            break;
+        }
     }
     CloseWindow();
-    liberarMapa(jogo.mapa);
+    LiberarMapa(jogo.mapa);
 }
