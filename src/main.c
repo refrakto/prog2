@@ -1,56 +1,69 @@
+#include <raylib.h>
 #include <stdio.h>
-#include "raylib.h"
-#include "bolsa.h"
-#include "ler-mapas.h"
+#include <stdlib.h>
 
-int main(void) {
-    int faseAtual = 1;
-    int jogoZerado = 0;
-    DadosMapa mapa;
+#include "mapas.h"
+#include "entidades.h"
+#include "telas.h"
+#include "tipos.h"
 
-    if (!carregarFase(faseAtual, &mapa)) {
+int Alocacoes(Save *jogo) {
+    jogo->mapa = malloc(sizeof(Mapa));
+    if (jogo->mapa == NULL || !CarregarFase(jogo->fase, jogo->mapa)) {
         printf("Erro critico: mapa1.txt nao encontrado ou invalido!\n");
+        free(jogo->mapa);
         return 1;
     }
+    jogo->zumbis = malloc(jogo->mapa->qtdZumbis * sizeof(Entidade));
+
+    return 0;
+}
+
+int main() {
+    Save jogo = {0};
+    Tela tela = JOGO;
+    jogo.fase = 1;
+    jogo.portoes_abertos = true;
+    float tempo_portoes = 0.0f;
+    // bool jogoZerado;
+
+    int erro;
+    if ((erro = Alocacoes(&jogo)))
+        return erro;
 
     InitWindow(1600, 880, "Projeto Prog2 - Teste das 3 Fases");
     SetTargetFPS(60);
 
     while (!WindowShouldClose()) {
-        // Aperte N para testar a troca automatica de fase (1 -> 2 -> 3 -> Vitoria)
-        if (!jogoZerado && IsKeyPressed(KEY_N)) {
-            liberarMapa(&mapa);
-            faseAtual++;
-            if (!carregarFase(faseAtual, &mapa)) {
-                jogoZerado = 1;
-            }
+
+        float dt = GetFrameTime();
+
+        switch (tela) {
+        case JOGO:
+            AtualizarPortoes(&(jogo.portoes_abertos), &tempo_portoes, dt);
+            AtualizarJogador(&jogo.jogador, jogo.mapa->terreno,
+                             jogo.portoes_abertos, dt);
+            AtualizarZumbis(jogo.zumbis, jogo.mapa->qtdZumbis,
+                            jogo.mapa->terreno, jogo.portoes_abertos, dt);
+            DesenharFase(jogo.mapa, jogo.portoes_abertos);
+            break;
+        case MENU_INICIAL:
+            DesenharInicio();
+            break;
+        case MENU_PAUSA:
+            DesenharPausa();
+            break;
+        case FIM_VENCEU:
+            DesenharVenceu();
+            break;
+        case FIM_PERDEU:
+            DesenharPerdeu(&jogo);
+            break;
+        default:
+            DesenharErro();
+            break;
         }
-
-        // Aperte P para testar abrir/fechar portoes D
-        if (!jogoZerado && IsKeyPressed(KEY_P)) {
-            alternarPortoes(&mapa);
-        }
-
-        BeginDrawing();
-        ClearBackground(BLACK);
-
-        if (jogoZerado) {
-            DrawText("PARABENS! TODAS AS FASES FORAM CONCLUIDAS!", 340, 400, 35, GREEN);
-            DrawText("Pressione ESC para sair", 620, 460, 22, LIGHTGRAY);
-        } else {
-            DrawText(TextFormat("Fase: %d | Tempo: %ds | Zumbis: %d | Kits: %d  [N: Prox Fase | P: Portoes]",
-                                faseAtual, mapa.tempoLimite, mapa.qtdZumbis, mapa.qtdKits),
-                     20, 25, 22, WHITE);
-
-            desenharMapa(&mapa, 80);
-        }
-
-        EndDrawing();
     }
-
     CloseWindow();
-    if (!jogoZerado) {
-        liberarMapa(&mapa);
-    }
-    return 0;
+    LiberarMapa(jogo.mapa);
 }

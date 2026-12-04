@@ -1,0 +1,16 @@
+#ifndef MAPAS_H
+#define MAPAS_H
+
+#include "tipos.h"
+
+// Tenta abrir "mapaX.txt" na raiz; se não achar, tenta
+// "include/mapas/mapaX.txt". Retorna 1 se carregou com sucesso, 0 se não
+// encontrou ou deu erro.
+int CarregarFase(int numeroFase, Mapa *dados);
+
+// Libera a memória alocada para o terreno do mapa.
+void LiberarMapa(Mapa *dados);
+
+void AtualizarPortoes(bool *portoes_abertos, float *tempo_portoes, float dt);
+
+#endif
