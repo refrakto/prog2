@@ -11,6 +11,8 @@ Requisitos:
 Se estiver no Windows, clique no arquivo `build.cmd`. Se o Docker no Windows falhar, o script tenta executar o mesmo comando pelo WSL (com Docker configurado nele).
 Se estiver no WSL ou no Linux, rode `./build.sh`
 
+Na primeira execução, o Docker compila a raylib para Linux e Windows, o que pode levar alguns minutos. O BuildKit reutiliza essa etapa em execuções seguintes; mudanças apenas em `src`, `include` ou `makefile` recompilam o jogo sem reconstruir a raylib.
+
 ## 2. Compilar pelo Make
 > Apenas compila os binários do seu sistema.
 
