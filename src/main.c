@@ -14,6 +14,8 @@ int alocacoes(Save *jogo) {
         return 1;
     }
     jogo->zumbis = malloc(jogo->mapa->qtdZumbis * sizeof(Entidade));
+
+    return 0;
 }
 
 int main() {
@@ -22,7 +24,8 @@ int main() {
     jogo.fase = 1;
     // bool jogoZerado;
 
-    alocacoes(&jogo);
+    int erro;
+    if ((erro = alocacoes(&jogo))) return erro;
 
     InitWindow(1600, 880, "Projeto Prog2 - Teste das 3 Fases");
     SetTargetFPS(60);
