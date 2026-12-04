@@ -61,7 +61,7 @@ LDFLAGS += -L/usr/x86_64-w64-mingw32ucrt/lib
 endif
 LDLIBS += -lraylib -lopengl32 -lgdi32 -lwinmm
 else
-LDLIBS += -lraylib -lm -lpthread -ldl
+LDLIBS += -lraylib -lm -lpthread -ldl -lX11
 endif
 
 .PHONY: all run clean

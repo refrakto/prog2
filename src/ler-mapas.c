@@ -1,10 +1,13 @@
+
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include "raylib.h"
-#include "ler-mapas.h"
 
-void liberarMapa(DadosMapa *dados) {
+#include "ler-mapas.h"
+#include "tipos.h"
+
+void liberarMapa(Mapa *dados) {
     if (dados == NULL || dados->terreno == NULL) {
         return;
     }
@@ -15,7 +18,7 @@ void liberarMapa(DadosMapa *dados) {
     dados->terreno = NULL;
 }
 
-static int lerArquivoMapa(const char *caminhoArquivo, DadosMapa *dados) {
+static int lerArquivoMapa(const char *caminhoArquivo, Mapa *dados) {
     FILE *arquivo = fopen(caminhoArquivo, "r");
     if (arquivo == NULL) {
         return 0;
@@ -30,13 +33,15 @@ static int lerArquivoMapa(const char *caminhoArquivo, DadosMapa *dados) {
     dados->saida.linha = -1;
     dados->saida.coluna = -1;
 
-    if (fscanf(arquivo, "%d", &dados->tempoLimite) != 1 || dados->tempoLimite <= 0) {
+    if (fscanf(arquivo, "%d", &dados->tempoLimite) != 1 ||
+        dados->tempoLimite <= 0) {
         fclose(arquivo);
         return 0;
     }
 
     int c;
-    while ((c = fgetc(arquivo)) != '\n' && c != EOF);
+    while ((c = fgetc(arquivo)) != '\n' && c != EOF)
+        ;
 
     dados->terreno = (char **)malloc(MAPA_LINHAS * sizeof(char *));
     if (dados->terreno == NULL) {
@@ -47,7 +52,8 @@ static int lerArquivoMapa(const char *caminhoArquivo, DadosMapa *dados) {
     for (int i = 0; i < MAPA_LINHAS; i++) {
         dados->terreno[i] = (char *)malloc((MAPA_COLUNAS + 1) * sizeof(char));
         if (dados->terreno[i] == NULL) {
-            for (int k = 0; k < i; k++) free(dados->terreno[k]);
+            for (int k = 0; k < i; k++)
+                free(dados->terreno[k]);
             free(dados->terreno);
             dados->terreno = NULL;
             fclose(arquivo);
@@ -55,7 +61,7 @@ static int lerArquivoMapa(const char *caminhoArquivo, DadosMapa *dados) {
         }
     }
 
-char linhaBuffer[MAX_ENTIDADES];
+    char linhaBuffer[MAX_ELEMENTOS];
     for (int i = 0; i < MAPA_LINHAS; i++) {
         if (fgets(linhaBuffer, sizeof(linhaBuffer), arquivo) == NULL) {
             liberarMapa(dados);
@@ -79,18 +85,18 @@ char linhaBuffer[MAX_ENTIDADES];
                 dados->jogadorInicial.coluna = j;
                 dados->terreno[i][j] = ' ';
             } else if (ch == 'Z') {
-                if (dados->qtdZumbis < MAX_ENTIDADES) {
+                if (dados->qtdZumbis < MAX_ELEMENTOS) {
                     dados->zumbis[dados->qtdZumbis].linha = i;
                     dados->zumbis[dados->qtdZumbis].coluna = j;
                     dados->qtdZumbis++;
                 }
                 dados->terreno[i][j] = ' ';
             } else if (ch == 'a' || ch == 'b' || ch == 'c') {
-                if (dados->qtdKits < MAX_ENTIDADES) {
-                    dados->kits[dados->qtdKits].pos.linha = i;
-                    dados->kits[dados->qtdKits].pos.coluna = j;
-                    dados->kits[dados->qtdKits].tipo = ch;
-                    dados->kits[dados->qtdKits].coletado = 0;
+                if (dados->qtdKits < MAX_ELEMENTOS) {
+                    dados->pacotes[dados->qtdKits].pos.linha = i;
+                    dados->pacotes[dados->qtdKits].pos.coluna = j;
+                    dados->pacotes[dados->qtdKits].tipo = ch;
+                    dados->pacotes[dados->qtdKits].estado = KIT_NO_CHAO;
                     dados->qtdKits++;
                 }
                 dados->terreno[i][j] = ' ';
@@ -116,10 +122,11 @@ char linhaBuffer[MAX_ENTIDADES];
     return 1;
 }
 
-int carregarFase(int numeroFase, DadosMapa *dados) {
-    if (dados == NULL || numeroFase <= 0) return 0;
+int carregarFase(int numeroFase, Mapa *dados) {
+    if (dados == NULL || numeroFase <= 0)
+        return 0;
 
-    char caminho[MAX_ENTIDADES];
+    char caminho[MAX_ELEMENTOS];
 
     // 1. Tenta primeiro na pasta raiz de execução (padrão da avaliação)
     snprintf(caminho, sizeof(caminho), "mapa%d.txt", numeroFase);
@@ -130,59 +137,4 @@ int carregarFase(int numeroFase, DadosMapa *dados) {
     // 2. Se não achar na raiz, tenta na pasta include/mapas/
     snprintf(caminho, sizeof(caminho), "include/mapas/mapa%d.txt", numeroFase);
     return lerArquivoMapa(caminho, dados);
-}
-
-int ehAndavel(const DadosMapa *dados, int linha, int coluna) {
-    if (dados == NULL || dados->terreno == NULL) return 0;
-    if (linha < 0 || linha >= MAPA_LINHAS || coluna < 0 || coluna >= MAPA_COLUNAS) return 0;
-
-    char celula = dados->terreno[linha][coluna];
-    if (celula == '#') return 0;
-    if (celula == 'D' && !dados->portoesAbertos) return 0;
-
-    return 1;
-}
-
-void alternarPortoes(DadosMapa *dados) {
-    if (dados != NULL) {
-        dados->portoesAbertos = !dados->portoesAbertos;
-    }
-}
-
-void desenharMapa(const DadosMapa *dados, int offsetTopoY) {
-    if (dados == NULL || dados->terreno == NULL) return;
-
-    for (int i = 0; i < MAPA_LINHAS; i++) {
-        for (int j = 0; j < MAPA_COLUNAS; j++) {
-            int posX = j * TAMANHO_BLOCO;
-            int posY = offsetTopoY + (i * TAMANHO_BLOCO);
-            char celula = dados->terreno[i][j];
-
-            DrawRectangle(posX, posY, TAMANHO_BLOCO, TAMANHO_BLOCO, RAYWHITE);
-            DrawRectangleLines(posX, posY, TAMANHO_BLOCO, TAMANHO_BLOCO, LIGHTGRAY);
-
-            if (celula == '#') {
-                DrawRectangle(posX, posY, TAMANHO_BLOCO, TAMANHO_BLOCO, DARKGRAY);
-            } else if (celula == 'A') {
-                DrawRectangle(posX, posY, TAMANHO_BLOCO, TAMANHO_BLOCO, SKYBLUE);
-                DrawText("A", posX + 12, posY + 10, 20, DARKBLUE);
-            } else if (celula == 'B') {
-                DrawRectangle(posX, posY, TAMANHO_BLOCO, TAMANHO_BLOCO, LIME);
-                DrawText("B", posX + 12, posY + 10, 20, DARKGREEN);
-            } else if (celula == 'C') {
-                DrawRectangle(posX, posY, TAMANHO_BLOCO, TAMANHO_BLOCO, GOLD);
-                DrawText("C", posX + 12, posY + 10, 20, ORANGE);
-            } else if (celula == 'D') {
-                if (dados->portoesAbertos) {
-                    DrawRectangleLines(posX + 2, posY + 2, TAMANHO_BLOCO - 4, TAMANHO_BLOCO - 4, BROWN);
-                } else {
-                    DrawRectangle(posX, posY, TAMANHO_BLOCO, TAMANHO_BLOCO, BROWN);
-                    DrawText("D", posX + 12, posY + 10, 20, WHITE);
-                }
-            } else if (celula == 'S') {
-                DrawRectangle(posX, posY, TAMANHO_BLOCO, TAMANHO_BLOCO, PURPLE);
-                DrawText("S", posX + 12, posY + 10, 20, WHITE);
-            }
-        }
-    }
 }
