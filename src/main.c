@@ -3,7 +3,7 @@
 #include <stdlib.h>
 
 #include "mapas.h"
-#include "movimentacao.h"
+#include "entidades.h"
 #include "telas.h"
 #include "tipos.h"
 

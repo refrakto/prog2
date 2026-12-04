@@ -1,4 +1,3 @@
-#include "movimentacao.h"
 #include <raylib.h>
 #include "tipos.h"
 #include <stddef.h>
