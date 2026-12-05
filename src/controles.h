@@ -6,9 +6,10 @@
 
 typedef struct {
     int opcao_menu;       // 0: Jogar, 1: Comandos, 2: Sair
-    int opcao_pausa;      // 0: Continuar, 1: Comandos, 2: Menu Inicial
+    int opcao_pausa;      // 0: Continuar, 1: Reiniciar Fase, 2: Comandos, 3: Menu Inicial
     bool vendo_comandos;  // Sub-tela de comandos no menu inicial/pausa
     bool painel_tab;      // Overlay ativado/desativado pela tecla TAB no jogo
+    bool reiniciar_fase;  // Flag solicitando reinício da fase atual
     bool sair_jogo;       // Flag para encerrar o jogo se clicar em Sair
 } EstadoControles;
 
