@@ -1,37 +1,34 @@
 #include "controles.h"
 #include <raylib.h>
+#include <string.h>
 
 void InicializarControles(EstadoControles *ctrl) {
-    ctrl->opcao_menu = 0;
-    ctrl->opcao_pausa = 0;
-    ctrl->vendo_comandos = false;
-    ctrl->painel_tab = false;
-    ctrl->reiniciar_fase = false;
+    ctrl->opcao_selecionada = 0;
+    ctrl->partida_ativa = false;
+    ctrl->acao_novo_jogo = false;
+    ctrl->acao_carregar = false;
+    ctrl->acao_salvar = false;
     ctrl->sair_jogo = false;
+    ctrl->mensagem_menu[0] = '\0';
 }
 
-static void ExecutarAcaoMenuInicial(Tela *tela, EstadoControles *ctrl) {
-    if (ctrl->opcao_menu == 0) {
-        *tela = JOGO;
-    } else if (ctrl->opcao_menu == 1) {
-        ctrl->vendo_comandos = true;
-    } else if (ctrl->opcao_menu == 2) {
-        ctrl->sair_jogo = true;
-    }
+static void ExecutarNovoJogo(Tela *tela, EstadoControles *ctrl) {
+    ctrl->acao_novo_jogo = true;
+    ctrl->partida_ativa = true;
+    ctrl->mensagem_menu[0] = '\0';
+    *tela = JOGO;
 }
 
-static void ExecutarAcaoMenuPausa(Tela *tela, EstadoControles *ctrl) {
-    if (ctrl->opcao_pausa == 0) {
-        *tela = JOGO;
-    } else if (ctrl->opcao_pausa == 1) {
-        ctrl->reiniciar_fase = true;
-        *tela = JOGO;
-    } else if (ctrl->opcao_pausa == 2) {
-        ctrl->vendo_comandos = true;
-    } else if (ctrl->opcao_pausa == 3) {
-        ctrl->opcao_menu = 0;
-        *tela = MENU_INICIAL;
-    }
+static void ExecutarCarregar(EstadoControles *ctrl) {
+    ctrl->acao_carregar = true;
+    ctrl->partida_ativa = true; // Após carregar, Voltar (V) fica disponível
+    strcpy(ctrl->mensagem_menu, "Partida carregada! Pressione [V] para voltar.");
+}
+
+static void ExecutarSalvar(EstadoControles *ctrl) {
+    if (!ctrl->partida_ativa) return;
+    ctrl->acao_salvar = true;
+    strcpy(ctrl->mensagem_menu, "Partida salva com sucesso!");
 }
 
 void ProcessarControles(Save *jogo, Tela *tela, EstadoControles *ctrl) {
@@ -40,95 +37,124 @@ void ProcessarControles(Save *jogo, Tela *tela, EstadoControles *ctrl) {
 
     switch (*tela) {
         case MENU_INICIAL:
-            if (ctrl->vendo_comandos) {
-                if (IsKeyPressed(KEY_ESCAPE) || IsKeyPressed(KEY_ENTER) ||
-                    IsKeyPressed(KEY_BACKSPACE) || IsMouseButtonPressed(MOUSE_LEFT_BUTTON)) {
-                    ctrl->vendo_comandos = false;
-                }
+        case FIM_VENCEU:
+        case FIM_PERDEU: {
+            // Sem partida ativa: apenas N (Novo Jogo), C (Carregar) e Q (Sair)
+            ctrl->partida_ativa = false;
+
+            if (IsKeyPressed(KEY_N)) {
+                ExecutarNovoJogo(tela, ctrl);
+                return;
+            }
+            if (IsKeyPressed(KEY_C)) {
+                ExecutarCarregar(ctrl);
+                *tela = MENU_PAUSA; // Permanece no menu agora com V disponível
+                ctrl->opcao_selecionada = 4; // Destaca "V - Voltar"
+                return;
+            }
+            if (IsKeyPressed(KEY_Q)) {
+                ctrl->sair_jogo = true;
                 return;
             }
 
-            // Teclado
-            if (IsKeyPressed(KEY_DOWN) || IsKeyPressed(KEY_S)) {
-                ctrl->opcao_menu = (ctrl->opcao_menu + 1) % 3;
-            }
-            if (IsKeyPressed(KEY_UP) || IsKeyPressed(KEY_W)) {
-                ctrl->opcao_menu = (ctrl->opcao_menu - 1 + 3) % 3;
-            }
-            if (IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_SPACE)) {
-                ExecutarAcaoMenuInicial(tela, ctrl);
-            }
+            // Navegação opcional por Setas + ENTER ou Mouse (3 opções: 0=N, 1=C, 2=Q)
+            if (IsKeyPressed(KEY_DOWN)) ctrl->opcao_selecionada = (ctrl->opcao_selecionada + 1) % 3;
+            if (IsKeyPressed(KEY_UP))   ctrl->opcao_selecionada = (ctrl->opcao_selecionada + 2) % 3;
 
-            // Mouse (retângulos alinhados com DesenharInicio: y = 380 + i * 70)
             for (int i = 0; i < 3; i++) {
-                Rectangle areaBotao = { 660, (float)(370 + i * 70), 300, 50 };
-                if (CheckCollisionPointRec(mouse, areaBotao)) {
-                    ctrl->opcao_menu = i;
+                Rectangle btn = { 580, (float)(390 + i * 65), 440, 48 };
+                if (CheckCollisionPointRec(mouse, btn)) {
+                    ctrl->opcao_selecionada = i;
                     if (IsMouseButtonPressed(MOUSE_LEFT_BUTTON)) {
-                        ExecutarAcaoMenuInicial(tela, ctrl);
+                        if (i == 0) ExecutarNovoJogo(tela, ctrl);
+                        else if (i == 1) {
+                            ExecutarCarregar(ctrl);
+                            *tela = MENU_PAUSA;
+                            ctrl->opcao_selecionada = 4;
+                        } else if (i == 2) ctrl->sair_jogo = true;
+                        return;
                     }
                 }
             }
+
+            if (IsKeyPressed(KEY_ENTER)) {
+                if (ctrl->opcao_selecionada == 0) ExecutarNovoJogo(tela, ctrl);
+                else if (ctrl->opcao_selecionada == 1) {
+                    ExecutarCarregar(ctrl);
+                    *tela = MENU_PAUSA;
+                    ctrl->opcao_selecionada = 4;
+                } else if (ctrl->opcao_selecionada == 2) ctrl->sair_jogo = true;
+            }
             break;
+        }
 
         case JOGO:
-            // Tecla TAB: Abre/fecha painel de status e ajuda rápida
+            ctrl->partida_ativa = true;
+            // Tecla TAB abre o menu e pausa imediatamente cronômetro, portões e movimentos
             if (IsKeyPressed(KEY_TAB)) {
-                ctrl->painel_tab = !ctrl->painel_tab;
-            }
-
-            // Tecla R: Reinício rápido da fase atual
-            if (IsKeyPressed(KEY_R)) {
-                ctrl->reiniciar_fase = true;
-            }
-
-            // Tecla P ou ESC: Pausa o jogo
-            if (IsKeyPressed(KEY_P) || IsKeyPressed(KEY_ESCAPE)) {
-                ctrl->opcao_pausa = 0;
+                ctrl->opcao_selecionada = 4; // Destaca V - Voltar por padrão
+                ctrl->mensagem_menu[0] = '\0';
                 *tela = MENU_PAUSA;
             }
             break;
 
-        case MENU_PAUSA:
-            if (ctrl->vendo_comandos) {
-                if (IsKeyPressed(KEY_ESCAPE) || IsKeyPressed(KEY_ENTER) ||
-                    IsMouseButtonPressed(MOUSE_LEFT_BUTTON)) {
-                    ctrl->vendo_comandos = false;
-                }
+        case MENU_PAUSA: {
+            // Com partida ativa: N, C, S, Q, V funcionam aqui no menu
+            if (IsKeyPressed(KEY_N)) {
+                ExecutarNovoJogo(tela, ctrl);
+                return;
+            }
+            if (IsKeyPressed(KEY_C)) {
+                ExecutarCarregar(ctrl);
+                return; // Permanece no menu até V
+            }
+            if (IsKeyPressed(KEY_S)) {
+                ExecutarSalvar(ctrl);
+                return; // Permanece no menu
+            }
+            if (IsKeyPressed(KEY_Q)) {
+                ctrl->sair_jogo = true;
+                return;
+            }
+            if (IsKeyPressed(KEY_V) || IsKeyPressed(KEY_TAB)) {
+                ctrl->mensagem_menu[0] = '\0';
+                *tela = JOGO;
                 return;
             }
 
-            // Teclado (4 opções: Continuar, Reiniciar Fase, Comandos, Menu Inicial)
-            if (IsKeyPressed(KEY_DOWN) || IsKeyPressed(KEY_S)) {
-                ctrl->opcao_pausa = (ctrl->opcao_pausa + 1) % 4;
-            }
-            if (IsKeyPressed(KEY_UP) || IsKeyPressed(KEY_W)) {
-                ctrl->opcao_pausa = (ctrl->opcao_pausa - 1 + 4) % 4;
-            }
-            if (IsKeyPressed(KEY_P) || IsKeyPressed(KEY_ESCAPE)) {
-                *tela = JOGO;
-            }
-            if (IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_SPACE)) {
-                ExecutarAcaoMenuPausa(tela, ctrl);
-            }
+            // Navegação opcional por Setas + ENTER ou Mouse (5 opções: 0=N, 1=C, 2=S, 3=Q, 4=V)
+            if (IsKeyPressed(KEY_DOWN)) ctrl->opcao_selecionada = (ctrl->opcao_selecionada + 1) % 5;
+            if (IsKeyPressed(KEY_UP))   ctrl->opcao_selecionada = (ctrl->opcao_selecionada + 4) % 5;
 
-            // Mouse (alinhado com DesenharPausa: y = 340 + i * 65)
-            for (int i = 0; i < 4; i++) {
-                Rectangle areaBotao = { 600, (float)(330 + i * 65), 420, 48 };
-                if (CheckCollisionPointRec(mouse, areaBotao)) {
-                    ctrl->opcao_pausa = i;
+            for (int i = 0; i < 5; i++) {
+                Rectangle btn = { 580, (float)(320 + i * 60), 440, 46 };
+                if (CheckCollisionPointRec(mouse, btn)) {
+                    ctrl->opcao_selecionada = i;
                     if (IsMouseButtonPressed(MOUSE_LEFT_BUTTON)) {
-                        ExecutarAcaoMenuPausa(tela, ctrl);
+                        if (i == 0) ExecutarNovoJogo(tela, ctrl);
+                        else if (i == 1) ExecutarCarregar(ctrl);
+                        else if (i == 2) ExecutarSalvar(ctrl);
+                        else if (i == 3) ctrl->sair_jogo = true;
+                        else if (i == 4) { ctrl->mensagem_menu[0] = '\0'; *tela = JOGO; }
+                        return;
                     }
                 }
             }
-            break;
 
-        case FIM_VENCEU:
-        case FIM_PERDEU:
+            if (IsKeyPressed(KEY_ENTER)) {
+                if (ctrl->opcao_selecionada == 0) ExecutarNovoJogo(tela, ctrl);
+                else if (ctrl->opcao_selecionada == 1) ExecutarCarregar(ctrl);
+                else if (ctrl->opcao_selecionada == 2) ExecutarSalvar(ctrl);
+                else if (ctrl->opcao_selecionada == 3) ctrl->sair_jogo = true;
+                else if (ctrl->opcao_selecionada == 4) { ctrl->mensagem_menu[0] = '\0'; *tela = JOGO; }
+            }
+            break;
+        }
+
         case FIM_ERRO:
-            if (IsKeyPressed(KEY_ENTER) || IsMouseButtonPressed(MOUSE_LEFT_BUTTON)) {
-                ctrl->opcao_menu = 0;
+            if (IsKeyPressed(KEY_Q)) ctrl->sair_jogo = true;
+            if (IsKeyPressed(KEY_N) || IsKeyPressed(KEY_ENTER)) {
+                ctrl->opcao_selecionada = 0;
                 *tela = MENU_INICIAL;
             }
             break;

@@ -5,12 +5,13 @@
 #include <stdbool.h>
 
 typedef struct {
-    int opcao_menu;       // 0: Jogar, 1: Comandos, 2: Sair
-    int opcao_pausa;      // 0: Continuar, 1: Reiniciar Fase, 2: Comandos, 3: Menu Inicial
-    bool vendo_comandos;  // Sub-tela de comandos no menu inicial/pausa
-    bool painel_tab;      // Overlay ativado/desativado pela tecla TAB no jogo
-    bool reiniciar_fase;  // Flag solicitando reinício da fase atual
-    bool sair_jogo;       // Flag para encerrar o jogo se clicar em Sair
+    int opcao_selecionada;  // Índice destacado no menu atual
+    bool partida_ativa;     // true quando há partida em andamento (habilita S e V)
+    bool acao_novo_jogo;    // Flag: inicia mapa1.txt (3 vidas, 0 pontos, carga vazia)
+    bool acao_carregar;     // Flag: restaura save binário (permanece no menu até V)
+    bool acao_salvar;       // Flag: grava save binário (permanece no menu)
+    bool sair_jogo;         // Flag: encerra o programa sem salvar (Q)
+    char mensagem_menu[64]; // Feedback visual (ex: "Jogo salvo!", "Save carregado!")
 } EstadoControles;
 
 void InicializarControles(EstadoControles *ctrl);

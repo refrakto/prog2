@@ -1,76 +1,138 @@
-static void DesenharTelaComandos() {
-    DrawRectangle(250, 110, 1100, 660, Fade(DARKGRAY, 0.96f));
-    DrawRectangleLines(250, 110, 1100, 660, GOLD);
+#include "telas.h"
+#include <raylib.h>
+#include <stddef.h>
 
-    DrawText("COMANDOS DO JOGO", 580, 150, 40, GOLD);
+static void DesenharOpcoesIniciais(const EstadoControles *ctrl, int yBase) {
+    const char *opcoes[] = {
+        "[N] - Novo Jogo",
+        "[C] - Carregar",
+        "[Q] - Sair"
+    };
 
-    DrawText("W A S D  ou  SETAS   ->  Movimentar personagem", 340, 240, 28, RAYWHITE);
-    DrawText("TAB                  ->  Abrir/Fechar painel de status e ajuda", 340, 295, 28, RAYWHITE);
-    DrawText("R                    ->  Reiniciar a fase atual", 340, 350, 28, RAYWHITE);
-    DrawText("P  ou  ESC           ->  Pausar o jogo", 340, 405, 28, RAYWHITE);
-    DrawText("OBJETIVO             ->  Coletar kits (a,b,c), entregar nos abrigos (A,B,C)", 340, 480, 24, SKYBLUE);
-    DrawText("                         e alcancar a saida (S) antes do tempo acabar!", 340, 515, 24, SKYBLUE);
+    for (int i = 0; i < 3; i++) {
+        Color cor = (ctrl->opcao_selecionada == i) ? YELLOW : RAYWHITE;
+        const char *seta = (ctrl->opcao_selecionada == i) ? "> " : "  ";
+        DrawText(TextFormat("%s%s", seta, opcoes[i]), 600, yBase + i * 65, 34, cor);
+    }
 
-    DrawText("Pressione ENTER, ESC ou clique para voltar", 530, 690, 24, LIGHTGRAY);
+    DrawText("Salvar [S] e Voltar [V] indisponiveis sem partida ativa", 480, yBase + 225, 22, DARKGRAY);
 }
 
 void DesenharInicio(const EstadoControles *ctrl) {
     BeginDrawing();
     ClearBackground(BLACK);
 
-    DrawText("ZOMBIE RESCUE - PROG 2", 470, 160, 50, GREEN);
-    DrawText("UFRJ - Ciencia da Computacao", 610, 225, 24, GRAY);
+    DrawText("ZOMBIE RESCUE - PROG 2", 470, 150, 50, GREEN);
+    DrawText("UFRJ - Ciencia da Computacao", 610, 215, 24, GRAY);
 
-    const char *opcoes[] = {"JOGAR", "COMANDOS", "SAIR"};
-    for (int i = 0; i < 3; i++) {
-        Color cor = (ctrl->opcao_menu == i) ? YELLOW : RAYWHITE;
-        const char *seta = (ctrl->opcao_menu == i) ? "> " : "  ";
-        DrawText(TextFormat("%s%s", seta, opcoes[i]), 680, 380 + i * 70, 38, cor);
-    }
+    DesenharOpcoesIniciais(ctrl, 400);
 
-    DrawText("Use W/S, Setas ou Mouse | ENTER ou Clique para confirmar", 450, 780, 22, DARKGRAY);
-
-    if (ctrl->vendo_comandos) {
-        DesenharTelaComandos();
-    }
-
+    DrawText("Durante o jogo: WASD/Setas para mover | TAB para abrir o Menu", 435, 790, 22, GRAY);
     EndDrawing();
 }
 
 void DesenharPausa(const EstadoControles *ctrl) {
     BeginDrawing();
-    ClearBackground(Fade(BLACK, 0.85f));
+    ClearBackground(Fade(BLACK, 0.90f));
 
-    DrawText("JOGO PAUSADO", 610, 180, 48, YELLOW);
+    DrawText("MENU DO JOGO (PAUSADO)", 510, 170, 44, YELLOW);
 
-    const char *opcoes[] = {"CONTINUAR", "REINICIAR FASE", "COMANDOS", "VOLTAR AO MENU"};
-    for (int i = 0; i < 4; i++) {
-        Color cor = (ctrl->opcao_pausa == i) ? GREEN : RAYWHITE;
-        const char *seta = (ctrl->opcao_pausa == i) ? "> " : "  ";
-        DrawText(TextFormat("%s%s", seta, opcoes[i]), 620, 340 + i * 65, 34, cor);
+    const char *opcoes[] = {
+        "[N] - Novo Jogo",
+        "[C] - Carregar",
+        "[S] - Salvar",
+        "[Q] - Sair",
+        "[V] - Voltar"
+    };
+
+    for (int i = 0; i < 5; i++) {
+        Color cor = (ctrl->opcao_selecionada == i) ? GREEN : RAYWHITE;
+        const char *seta = (ctrl->opcao_selecionada == i) ? "> " : "  ";
+        DrawText(TextFormat("%s%s", seta, opcoes[i]), 600, 325 + i * 60, 32, cor);
     }
 
-    if (ctrl->vendo_comandos) {
-        DesenharTelaComandos();
+    if (ctrl->mensagem_menu[0] != '\0') {
+        DrawText(ctrl->mensagem_menu, 500, 660, 26, SKYBLUE);
     }
 
+    DrawText("Pressione a tecla da opcao (N, C, S, Q, V) ou clique", 480, 770, 22, GRAY);
     EndDrawing();
 }
 
-void DesenharPainelTab(const Save *jogo, const EstadoControles *ctrl) {
-    if (!ctrl->painel_tab) return;
+void DesenharVenceu(const EstadoControles *ctrl) {
+    BeginDrawing();
+    ClearBackground(BLACK);
+    DrawText("PARABENS! TODAS AS FASES FORAM CONCLUIDAS!", 340, 200, 35, GREEN);
+    DesenharOpcoesIniciais(ctrl, 400);
+    EndDrawing();
+}
 
-    DrawRectangle(400, 150, 800, 500, Fade(BLACK, 0.88f));
-    DrawRectangleLines(400, 150, 800, 500, SKYBLUE);
+void DesenharPerdeu(Save *jogo, const EstadoControles *ctrl) {
+    BeginDrawing();
+    ClearBackground(BLACK);
+    DrawText("GAME OVER!", 650, 160, 50, RED);
+    if (jogo != NULL && jogo->mapa != NULL) {
+        DrawText(TextFormat("Fase: %d | Tempo: %ds | Zumbis: %d | Kits: %d",
+                            jogo->fase, jogo->mapa->tempoLimite,
+                            jogo->mapa->qtdZumbis, jogo->mapa->qtdKits),
+                 480, 240, 24, LIGHTGRAY);
+    }
+    DesenharOpcoesIniciais(ctrl, 400);
+    EndDrawing();
+}
 
-    DrawText("STATUS & CONTROLES RAPIDOS [TAB]", 520, 180, 30, SKYBLUE);
+void DesenharErro() {
+    BeginDrawing();
+    ClearBackground(BLACK);
+    DrawText("ERRO INESPERADO NO ESTADO DO JOGO!", 460, 400, 35, RED);
+    DrawText("Pressione [N] para Menu Inicial ou [Q] para Sair", 500, 460, 24, RAYWHITE);
+    EndDrawing();
+}
 
-    DrawText(TextFormat("Fase Atual: %d", jogo->fase), 450, 250, 26, WHITE);
-    DrawText(TextFormat("Vidas Restantes: %d", jogo->jogador.vidas), 450, 295, 26, GREEN);
-    DrawText(TextFormat("Kits na Mochila: %d / %d", jogo->jogador.qtd_kits, CAPACIDADE_PILHA), 450, 340, 26, GOLD);
-    DrawText(TextFormat("Portoes: %s", jogo->portoes_abertos ? "ABERTOS" : "FECHADOS"), 450, 385, 26,
-             jogo->portoes_abertos ? LIME : RED);
+void DesenharFase(const Mapa *mapa, bool portoesAbertos) {
+    if (mapa == NULL || mapa->terreno == NULL)
+        return;
 
-    DrawLine(440, 445, 1160, 445, GRAY);
-    DrawText("WASD/Setas: Mover | R: Reiniciar | P/ESC: Pausar | TAB: Fechar", 435, 480, 20, LIGHTGRAY);
+    BeginDrawing();
+    for (int i = 0; i < MAPA_LINHAS; i++) {
+        for (int j = 0; j < MAPA_COLUNAS; j++) {
+            int posX = j * TAMANHO_BLOCO;
+            int posY = i * TAMANHO_BLOCO;
+            char celula = mapa->terreno[i][j];
+
+            DrawRectangle(posX, posY, TAMANHO_BLOCO, TAMANHO_BLOCO, RAYWHITE);
+            DrawRectangleLines(posX, posY, TAMANHO_BLOCO, TAMANHO_BLOCO, LIGHTGRAY);
+
+            switch (celula) {
+            case '#':
+                DrawRectangle(posX, posY, TAMANHO_BLOCO, TAMANHO_BLOCO, DARKGRAY);
+                break;
+            case 'A':
+                DrawRectangle(posX, posY, TAMANHO_BLOCO, TAMANHO_BLOCO, SKYBLUE);
+                DrawText("A", posX + 12, posY + 10, 20, DARKBLUE);
+                break;
+            case 'B':
+                DrawRectangle(posX, posY, TAMANHO_BLOCO, TAMANHO_BLOCO, LIME);
+                DrawText("B", posX + 12, posY + 10, 20, DARKGREEN);
+                break;
+            case 'C':
+                DrawRectangle(posX, posY, TAMANHO_BLOCO, TAMANHO_BLOCO, GOLD);
+                DrawText("C", posX + 12, posY + 10, 20, ORANGE);
+                break;
+            case 'D':
+                if (portoesAbertos) {
+                    DrawRectangleLines(posX + 2, posY + 2, TAMANHO_BLOCO - 4, TAMANHO_BLOCO - 4, BROWN);
+                } else {
+                    DrawRectangle(posX, posY, TAMANHO_BLOCO, TAMANHO_BLOCO, BROWN);
+                    DrawText("D", posX + 12, posY + 10, 20, WHITE);
+                }
+                break;
+            case 'S':
+                DrawRectangle(posX, posY, TAMANHO_BLOCO, TAMANHO_BLOCO, PURPLE);
+                DrawText("S", posX + 12, posY + 10, 20, WHITE);
+                break;
+            }
+        }
+    }
+    EndDrawing();
 }
