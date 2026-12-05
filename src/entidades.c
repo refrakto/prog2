@@ -1,6 +1,7 @@
 #include <raylib.h>
 #include "tipos.h"
 #include <stddef.h>
+#include <stdio.h>
 
 // Retorna o intervalo mínimo entre passos conforme a carga (Tabela 2 do PDF)
 float ObterIntervaloPasso(int qtd_kits) {
@@ -67,19 +68,147 @@ Posicao ProximaPosicao(Posicao atual, Direcao dir) {
 
 // Reinicia posição, direção e temporizador de qualquer entidade
 void ResetarEntidades(Mapa *mapa, Jogador *jogador, Entidade *zumbis) {
-    if (jogador == NULL || zumbis == NULL)
+    if (mapa == NULL || jogador == NULL)
         return;
 
     jogador->base.pos_atual = mapa->jogadorInicial;
     jogador->base.pos_anterior = mapa->jogadorInicial;
-    // adicionar fazer o jogador dropar as pilhas
+    jogador->base.dir = DIR_NONE;
+    jogador->base.tempo_acumulado = 0.0f;
 
-    for (int i = 0; i < mapa->qtdZumbis; i++) {
-        zumbis[i].pos_atual = mapa->zumbis[i];
-        zumbis[i].pos_anterior = mapa->zumbis[i];
-        zumbis[i].dir = DIR_NONE;
-        zumbis[i].tempo_acumulado = 0.0f;
+    // Devolve kits transportados à posição original e esvazia a pilha
+    for (int i = 0; i < mapa->qtdKits; i++) {
+        if (mapa->pacotes[i].estado == KIT_TRANSPORTADO) {
+            mapa->pacotes[i].estado = KIT_NO_CHAO;
+        }
     }
+    LimparBolsa(&jogador->bolsa);
+    jogador->qtd_kits = 0;
+
+    if (zumbis != NULL) {
+        for (int i = 0; i < mapa->qtdZumbis; i++) {
+            zumbis[i].pos_atual = mapa->zumbis[i];
+            zumbis[i].pos_anterior = mapa->zumbis[i];
+            zumbis[i].dir = DIR_NONE;
+            zumbis[i].tempo_acumulado = 0.0f;
+        }
+    }
+}
+
+// Coleta explícita de kit ao pressionar ESPAÇO sobre um kit no chão (Seções 2.7 e 2.8)
+bool ColetarKit(Jogador *jogador, Mapa *mapa, char *mensagem,
+                      int tam_msg) {
+    if (jogador == NULL || mapa == NULL || !IsKeyPressed(KEY_SPACE)) {
+        return false;
+    }
+
+    for (int i = 0; i < mapa->qtdKits; i++) {
+        Pacote *kit = &mapa->pacotes[i];
+        if (kit->estado == KIT_NO_CHAO &&
+            kit->pos.linha == jogador->base.pos_atual.linha &&
+            kit->pos.coluna == jogador->base.pos_atual.coluna) {
+
+            if (BolsaCheia(&jogador->bolsa)) {
+                if (mensagem != NULL && tam_msg > 0) {
+                    snprintf(mensagem, tam_msg, "Carga cheia! (3/3)");
+                    return false;
+                }
+            }
+
+            REGISTRO reg = {.chave = kit->id, .kit = kit->tipo};
+            if (InserirKit(&jogador->bolsa, reg)) {
+                kit->estado = KIT_TRANSPORTADO;
+                jogador->qtd_kits = TamanhoBolsa(&jogador->bolsa);
+                if (mensagem != NULL && tam_msg > 0) {
+                    snprintf(mensagem, tam_msg, "Kit %c coletado! (%d/3)",
+                             kit->tipo - 'a' + 'A', jogador->qtd_kits);
+                }
+            }
+            return true;
+        }
+    }
+
+    return false;
+}
+
+// Entrega explícita do kit do topo ao pressionar ESPAÇO sobre um abrigo (Seções 2.7 e 2.14)
+bool EntregarKit(Jogador *jogador, Mapa *mapa, int *pontuacao,
+                       char *mensagem, int tam_msg) {
+    if (jogador == NULL || mapa == NULL || mapa->terreno == NULL ||
+        !IsKeyPressed(KEY_SPACE)) {
+        return false;
+    }
+
+    int lin = jogador->base.pos_atual.linha;
+    int col = jogador->base.pos_atual.coluna;
+    if (lin < 0 || lin >= MAPA_LINHAS || col < 0 || col >= MAPA_COLUNAS) {
+        return false;
+    }
+
+    char celula = mapa->terreno[lin][col];
+    if (celula != 'A' && celula != 'B' && celula != 'C') {
+        return false;
+    }
+
+    if (BolsaVazia(&jogador->bolsa)) {
+        if (mensagem != NULL && tam_msg > 0) {
+            snprintf(mensagem, tam_msg, "A Bolsa esta Vazia");
+        }
+        return true;
+    }
+
+    char tipoTopo = VerificarTopo(&jogador->bolsa);
+    int idTopo = ConsultarTopo(&jogador->bolsa);
+    char tipoEsperado = (char)(celula - 'A' + 'a');
+
+    if (tipoTopo != tipoEsperado) {
+        if (mensagem != NULL && tam_msg > 0) {
+            snprintf(mensagem, tam_msg,
+                     "Abrigo incorreto! Tipo do kit: %c",
+                     (char)(tipoTopo - 'a' + 'A'));
+        }
+        return true;
+    }
+
+    if (DesempilharKit(&jogador->bolsa)) {
+        jogador->qtd_kits = TamanhoBolsa(&jogador->bolsa);
+
+        if (idTopo >= 0 && idTopo < mapa->qtdKits &&
+            mapa->pacotes[idTopo].id == idTopo) {
+            mapa->pacotes[idTopo].estado = KIT_ENTREGUE;
+        } else {
+            for (int i = 0; i < mapa->qtdKits; i++) {
+                if (mapa->pacotes[i].id == idTopo) {
+                    mapa->pacotes[i].estado = KIT_ENTREGUE;
+                    break;
+                }
+            }
+        }
+
+        if (pontuacao != NULL) {
+            *pontuacao += 100;
+        }
+        if (mensagem != NULL && tam_msg > 0) {
+            snprintf(mensagem, tam_msg, "Kit %c entregue! +100 pts (%d/3)",
+                     celula, jogador->qtd_kits);
+        }
+    }
+
+    return true;
+}
+
+// Kits pendentes = kits no chão + kits transportados (Seção 2.5)
+int ContarKitsPendentes(const Mapa *mapa) {
+    if (mapa == NULL) {
+        return 0;
+    }
+    int pendentes = 0;
+    for (int i = 0; i < mapa->qtdKits; i++) {
+        if (mapa->pacotes[i].estado != KIT_ENTREGUE) {
+            pendentes++;
+        }
+    }
+    return pendentes;
 }
 
 // Lógica compartilhada de passo para qualquer entidade (jogador ou zumbi)

@@ -2,6 +2,7 @@
 #define TIPOS_H
 
 #include <stdbool.h>
+#include "bolsa.h"
 
 #define MAPA_LINHAS 20
 #define MAPA_COLUNAS 40
@@ -60,13 +61,18 @@ typedef struct {
     Entidade base; // "Superclasse" com posições, direção e temporizador
     int vidas;
     int qtd_kits; // 0 a 3 (define a velocidade na Tabela 2)
+    BOLSA bolsa;  // Pilha LIFO com os kits transportados (máx. 3)
 } Jogador;
 
 typedef struct {
     int fase;
+    int pontuacao;
+    float tempo_restante;
     bool portoes_abertos;
     Jogador jogador;
     Entidade *zumbis;
     Mapa *mapa;
+    char mensagem_hud[64];
+    float tempo_mensagem;
 } Save;
 #endif

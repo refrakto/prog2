@@ -17,9 +17,21 @@ Direcao DirecaoOposta(Direcao dir);
 // Calcula a próxima coordenada dada uma direção.
 Posicao ProximaPosicao(Posicao atual, Direcao dir);
 
-// Reinicia posição, direção e temporizador de qualquer entidade para o estado
-// inicial.
-void ResetarEntidade(Entidade *ent);
+// Reinicia posições, direção, bolsa e temporizadores das entidades.
+void ResetarEntidades(Mapa *mapa, Jogador *jogador, Entidade *zumbis);
+
+// Executa a coleta de kit se o jogador pressionar ESPAÇO sobre um kit no chão.
+// Retorna true se houve tentativa de coleta (sucesso ou carga cheia).
+bool ColetarKit(Jogador *jogador, Mapa *mapa, char *mensagem,
+                      int tam_msg);
+
+// Executa a entrega do kit do topo se o jogador pressionar ESPAÇO sobre um
+// abrigo ('A', 'B' ou 'C'). Retorna true se houve interação com abrigo.
+bool EntregarKit(Jogador *jogador, Mapa *mapa, int *pontuacao,
+                       char *mensagem, int tam_msg);
+
+// Retorna o total de kits pendentes (no chão + transportados).
+int ContarKitsPendentes(const Mapa *mapa);
 
 // Tenta mover uma entidade uma célula na direção atual (retorna true se o passo
 // ocorreu).

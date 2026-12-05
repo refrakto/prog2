@@ -13,6 +13,7 @@ void LiberarMapa(Mapa *dados) {
     }
     free(dados->terreno);
     dados->terreno = NULL;
+    dados->qtdKits = 0;
 }
 
 static int LerArquivoMapa(const char *caminhoArquivo, Mapa *dados) {
@@ -90,6 +91,7 @@ static int LerArquivoMapa(const char *caminhoArquivo, Mapa *dados) {
                 dados->terreno[i][j] = ' ';
             } else if (ch == 'a' || ch == 'b' || ch == 'c') {
                 if (dados->qtdKits < MAX_ELEMENTOS) {
+                    dados->pacotes[dados->qtdKits].id = dados->qtdKits;
                     dados->pacotes[dados->qtdKits].pos.linha = i;
                     dados->pacotes[dados->qtdKits].pos.coluna = j;
                     dados->pacotes[dados->qtdKits].tipo = ch;

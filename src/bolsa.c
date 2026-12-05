@@ -3,12 +3,12 @@
 #include "bolsa.h"
 
 #define MAX 3
-#define true 1
-#define false 0
 
-void inicializarBolsa(BOLSA *b) { b->topo = NULL; }
+void InicializarBolsa(BOLSA *b) { b->topo = NULL; }
 
-int tamanhoBolsa(BOLSA *b) {
+int TamanhoBolsa(BOLSA *b) {
+    if (b == NULL)
+        return 0;
     int tamanho = 0;
     PONT atual = b->topo;
     while (atual != NULL) {
@@ -18,13 +18,19 @@ int tamanhoBolsa(BOLSA *b) {
     return tamanho;
 }
 
-int bolsaVazia(BOLSA *b) {
-    if (b->topo == NULL)
-        return true;
-    return false;
+int BolsaVazia(BOLSA *b) {
+    if (b == NULL || b->topo == NULL)
+        return 1;
+    return 0;
 }
 
-void exibirBolsa(BOLSA *b) {
+int BolsaCheia(BOLSA *b) {
+    return TamanhoBolsa(b) >= MAX;
+}
+
+void ExibirBolsa(BOLSA *b) {
+    if (b == NULL)
+        return;
     PONT end = b->topo;
     printf("Bolsa: \" ");
     while (end != NULL) {
@@ -34,27 +40,38 @@ void exibirBolsa(BOLSA *b) {
     printf("\"\n");
 }
 
-int inserirKit(BOLSA *b, REGISTRO reg) {
+int InserirKit(BOLSA *b, REGISTRO reg) {
+    if (b == NULL || BolsaCheia(b)) {
+        return 0;
+    }
     PONT novo = (PONT)malloc(sizeof(ELEMENTO));
     if (novo == NULL) {
-        return false;
+        return 0;
     }
     novo->reg = reg;
     novo->prox = b->topo;
     b->topo = novo;
-    return true;
+    return 1;
 }
 
-int desempilharKit(BOLSA *b) {
-    if (b->topo == NULL)
-        return false;
+int DesempilharKit(BOLSA *b) {
+    if (b == NULL || b->topo == NULL)
+        return 0;
     PONT apagar = b->topo;
     b->topo = b->topo->prox;
     free(apagar);
     return 1;
 }
 
-void limparBolsa(BOLSA *b) {
+int ConsultarTopo(BOLSA *b) {
+    if (b == NULL || b->topo == NULL)
+        return -1;
+    return b->topo->reg.chave;
+}
+
+void LimparBolsa(BOLSA *b) {
+    if (b == NULL)
+        return;
     PONT apagar;
     PONT posicao = b->topo;
     while (posicao != NULL) {
@@ -67,8 +84,9 @@ void limparBolsa(BOLSA *b) {
     b->topo = NULL;
 }
 
-char verificarTopo(BOLSA *b) {
-    if (b->topo == NULL)
-        return -1;
+char VerificarTopo(BOLSA *b) {
+    if (b == NULL || b->topo == NULL)
+        return '\0';
     return b->topo->reg.kit;
 }
+

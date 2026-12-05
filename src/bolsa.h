@@ -1,3 +1,6 @@
+#ifndef BOLSA_H
+#define BOLSA_H
+
 typedef int TIPOCHAVE;
 typedef struct {
     TIPOCHAVE chave;
@@ -15,12 +18,14 @@ typedef struct {
     PONT topo;
 } BOLSA;
 
-void inicializarBolsa(BOLSA *bolsa);
-int bolsaVazia(BOLSA *bolsa);
-int bolsaCheia(BOLSA *bolsa);
-int inserirKit(BOLSA *bolsa, REGISTRO reg);
-int desempilharKit(BOLSA *bolsa);
-int consultarTopo(BOLSA *bolsa);
-void limparBolsa(BOLSA *bolsa);
-int tamanhoBolsa(BOLSA *bolsa);
-char verificarTopo(BOLSA *bolsa);
+void InicializarBolsa(BOLSA *bolsa);
+int BolsaVazia(BOLSA *bolsa);
+int BolsaCheia(BOLSA *bolsa);
+int InserirKit(BOLSA *bolsa, REGISTRO reg);
+int DesempilharKit(BOLSA *bolsa);
+int ConsultarTopo(BOLSA *bolsa);
+void LimparBolsa(BOLSA *bolsa);
+int TamanhoBolsa(BOLSA *bolsa);
+char VerificarTopo(BOLSA *bolsa);
+
+#endif

@@ -13,7 +13,7 @@ void DesenharPerdeu(Save *jogo);
 
 void DesenharErro();
 
-// Desenha o mapa 20x40 (cada bloco 40x40px),
-void DesenharFase(const Mapa *mapa, bool portoesAbertos);
+// Desenha o mapa 20x40 (cada bloco 40x40px), entidades, kits e HUD.
+void DesenharFase(const Save *jogo);
 
 #endif
