@@ -1,25 +1,41 @@
 #include "tipos.h"
 #include <raylib.h>
 #include <stddef.h>
-
+#include <math.h>
 void DesenharInicio() {}
 
 void DesenharPausa() {}
 
-void DesenharVenceu() {
+void DesenharVenceu(const Save *jogo) {
+    int pontos = (jogo != NULL) ? jogo->jogador.pontuacao : 0;
+
     BeginDrawing();
-    DrawText("PARABENS! TODAS AS FASES FORAM CONCLUIDAS!", 340, 400, 35, GREEN);
-    DrawText("Pressione ESC para sair", 620, 460, 22, LIGHTGRAY);
+    ClearBackground(BLACK);
+    DrawText("VITORIA! TODAS AS FASES FORAM CONCLUIDAS!", 340, 380, 35, GREEN);
+    DrawText(TextFormat("PONTUACAO FINAL: %06d", pontos), 580, 440, 30, GOLD);
+    DrawText("Pressione ESC para sair", 650, 500, 22, LIGHTGRAY);
     EndDrawing();
 }
 
-void DesenharPerdeu(Save *jogo) {
+void DesenharPerdeu(const Save *jogo) {
+    const char *texto_motivo = "Motivo desconhecido";
+    int pontos = 0;
+
+    if (jogo != NULL) {
+        pontos = jogo->jogador.pontuacao;
+        if (jogo->motivo_derrota == DERROTA_ZUMBI) {
+            texto_motivo = "MOTIVO: Voce foi alcancado por um zumbi!";
+        } else if (jogo->motivo_derrota == DERROTA_TEMPO) {
+            texto_motivo = "MOTIVO: O tempo de evacuacao esgotou!";
+        }
+    }
+
     BeginDrawing();
-    DrawText(TextFormat("Fase: %d | Tempo: %ds | Zumbis: %d | Kits: %d "
-                        " [N: Prox Fase | P: Portoes]",
-                        jogo->fase, jogo->mapa->tempoLimite,
-                        jogo->mapa->qtdZumbis, jogo->mapa->qtdKits),
-             20, 25, 22, WHITE);
+    ClearBackground(BLACK);
+    DrawText("FIM DE JOGO - VOCE PERDEU!", 510, 360, 38, RED);
+    DrawText(texto_motivo, 500, 420, 26, WHITE);
+    DrawText(TextFormat("PONTUACAO FINAL: %06d", pontos), 580, 470, 30, GOLD);
+    DrawText("Pressione ESC para sair", 650, 530, 22, LIGHTGRAY);
     EndDrawing();
 }
 

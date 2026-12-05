@@ -10,12 +10,28 @@
 int Alocacoes(Save *jogo) {
     jogo->mapa = malloc(sizeof(Mapa));
     if (jogo->mapa == NULL || !CarregarFase(jogo->fase, jogo->mapa)) {
-        printf("Erro critico: mapa1.txt nao encontrado ou invalido!\n");
+        printf("Erro critico: mapa%d.txt nao encontrado ou invalido!\n", jogo->fase);
         free(jogo->mapa);
         return 1;
     }
-    jogo->zumbis = malloc(jogo->mapa->qtdZumbis * sizeof(Entidade));
 
+    jogo->zumbis = malloc(jogo->mapa->qtdZumbis * sizeof(Entidade));
+    if (jogo->mapa->qtdZumbis > 0 && jogo->zumbis == NULL) {
+        LiberarMapa(jogo->mapa);
+        free(jogo->mapa);
+        return 1;
+    }
+
+   
+    jogo->jogador.vidas = 3;
+    jogo->jogador.pontuacao = 0;
+    jogo->jogador.pontuacao_entrada_fase = 0;
+    jogo->portoes_abertos = true;
+    jogo->tempo_portoes = 0.0f;
+    jogo->tempo_restante = (float)jogo->mapa->tempoLimite;
+    jogo->motivo_derrota = DERROTA_NENHUMA;
+
+    ResetarEntidades(jogo->mapa, &jogo->jogador, jogo->zumbis, jogo->portoes_abertos);
     return 0;
 }
 
@@ -40,11 +56,42 @@ int main() {
 
         switch (tela) {
         case JOGO:
-            AtualizarPortoes(&(jogo.portoes_abertos), &tempo_portoes, dt);
-            AtualizarJogador(&jogo.jogador, jogo.mapa->terreno,
-                             jogo.portoes_abertos, dt);
-            AtualizarZumbis(jogo.zumbis, jogo.mapa->qtdZumbis,
-                            jogo.mapa->terreno, jogo.portoes_abertos, dt);
+case JOGO:
+            
+            if (AtualizarCronometro(&jogo.tempo_restante, dt)) {
+                if (!ReiniciarFasePorTempo(&jogo)) {
+                    tela = FIM_PERDEU;
+                }
+                
+                DesenharFase(jogo.mapa, jogo.portoes_abertos);
+                break;
+            }
+
+         
+            AtualizarPortoes(&jogo.portoes_abertos, &jogo.tempo_portoes, dt);
+
+            
+            jogo.jogador.base.pos_anterior = jogo.jogador.base.pos_atual;
+            for (int i = 0; i < jogo.mapa->qtdZumbis; i++) {
+                jogo.zumbis[i].pos_anterior = jogo.zumbis[i].pos_atual;
+            }
+
+    
+            AtualizarJogador(&jogo.jogador, jogo.mapa->terreno, jogo.portoes_abertos, dt);
+            AtualizarZumbis(jogo.zumbis, jogo.mapa->qtdZumbis, jogo.mapa->terreno, jogo.portoes_abertos, dt);
+
+            
+            if (VerificarColisaoZumbis(&jogo.jogador, jogo.zumbis, jogo.mapa->qtdZumbis)) {
+                if (!TratarColisaoZumbi(&jogo)) {
+                    tela = FIM_PERDEU;
+                }
+                
+                DesenharFase(jogo.mapa, jogo.portoes_abertos);
+                break;
+            }
+
+ 
+
             DesenharFase(jogo.mapa, jogo.portoes_abertos);
             break;
         case MENU_INICIAL:
@@ -64,6 +111,7 @@ int main() {
             break;
         }
     }
+    free(jogo.zumbis);
     CloseWindow();
     LiberarMapa(jogo.mapa);
 }

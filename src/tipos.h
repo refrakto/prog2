@@ -28,10 +28,11 @@ typedef struct {
 typedef enum { KIT_NO_CHAO, KIT_TRANSPORTADO, KIT_ENTREGUE } EstadoPacote;
 
 typedef struct {
-    int id;              // Identidade única (ex: índice 0, 1, 2... no vetor)
-    char tipo;           // 'a', 'b' ou 'c'
-    Posicao pos;         // Posição na grade enquanto estiver no chão
-    EstadoPacote estado; // NO_CHAO, TRANSPORTADO ou ENTREGUE
+    int id;
+    char tipo;            // 'a', 'b' ou 'c'
+    Posicao pos;          // Posição atual na grade
+    Posicao pos_original; // Posição de origem no mapa 
+    EstadoPacote estado;
 } Pacote;
 
 typedef struct {
@@ -57,14 +58,20 @@ typedef struct {
 } Entidade;
 
 typedef struct {
-    Entidade base; // "Superclasse" com posições, direção e temporizador
+    Entidade base;
     int vidas;
-    int qtd_kits; // 0 a 3 (define a velocidade na Tabela 2)
+    int pilha[CAPACIDADE_PILHA]; // IDs dos kits carregados (base -> topo)
+    int qtd_kits;                // Contador da pilha (0 a 3)
+    int pontuacao;
+    int pontuacao_entrada_fase;  
 } Jogador;
 
 typedef struct {
     int fase;
     bool portoes_abertos;
+    float tempo_portoes;
+    float tempo_restante;
+    MotivoDerrota motivo_derrota;
     Jogador jogador;
     Entidade *zumbis;
     Mapa *mapa;

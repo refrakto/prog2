@@ -1,7 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-
+#include "entidades.h"
 #include "tipos.h"
 
 void LiberarMapa(Mapa *dados) {
@@ -88,15 +88,19 @@ static int LerArquivoMapa(const char *caminhoArquivo, Mapa *dados) {
                     dados->qtdZumbis++;
                 }
                 dados->terreno[i][j] = ' ';
-            } else if (ch == 'a' || ch == 'b' || ch == 'c') {
+           } else if (ch == 'a' || ch == 'b' || ch == 'c') {
                 if (dados->qtdKits < MAX_ELEMENTOS) {
+                    dados->pacotes[dados->qtdKits].id = dados->qtdKits;                 // Novo
                     dados->pacotes[dados->qtdKits].pos.linha = i;
                     dados->pacotes[dados->qtdKits].pos.coluna = j;
+                    dados->pacotes[dados->qtdKits].pos_original.linha = i;              // Novo
+                    dados->pacotes[dados->qtdKits].pos_original.coluna = j;             // Novo
                     dados->pacotes[dados->qtdKits].tipo = ch;
                     dados->pacotes[dados->qtdKits].estado = KIT_NO_CHAO;
                     dados->qtdKits++;
                 }
                 dados->terreno[i][j] = ' ';
+            }
             } else {
                 if (ch == 'S') {
                     dados->saida.linha = i;
@@ -110,7 +114,6 @@ static int LerArquivoMapa(const char *caminhoArquivo, Mapa *dados) {
 
     fclose(arquivo);
 
-    // Validação obrigatória: todo mapa precisa ter Jogador (P) e Saída (S)
     if (dados->jogadorInicial.linha == -1 || dados->saida.linha == -1) {
         LiberarMapa(dados);
         return 0;
@@ -125,13 +128,12 @@ int CarregarFase(int numeroFase, Mapa *dados) {
 
     char caminho[MAX_ELEMENTOS];
 
-    // 1. Tenta primeiro na pasta raiz de execução (padrão da avaliação)
     snprintf(caminho, sizeof(caminho), "mapa%d.txt", numeroFase);
     if (LerArquivoMapa(caminho, dados)) {
         return 1;
     }
 
-    // 2. Se não achar na raiz, tenta na pasta include/mapas/
+    
     snprintf(caminho, sizeof(caminho), "include/mapas/mapa%d.txt", numeroFase);
     return LerArquivoMapa(caminho, dados);
 }
@@ -142,4 +144,42 @@ void AtualizarPortoes(bool *portoes_abertos, float *tempo_portoes, float dt) {
         *portoes_abertos = !(*portoes_abertos);
         *tempo_portoes -= 4.0f;
     }
+}
+bool AtualizarCronometro(float *tempo_restante, float dt) {
+    if (tempo_restante == NULL) return false;
+
+    *tempo_restante -= dt;
+    if (*tempo_restante <= 0.0f) {
+        *tempo_restante = 0.0f;
+        return true; 
+    }
+    return false;
+}
+
+bool ReiniciarFasePorTempo(Save *jogo) {
+    if (jogo == NULL || jogo->mapa == NULL) return false;
+
+    jogo->jogador.vidas--;
+    if (jogo->jogador.vidas <= 0) {
+        jogo->jogador.vidas = 0;
+        jogo->motivo_derrota = DERROTA_TEMPO;
+        return false; 
+    }
+
+    
+    for (int i = 0; i < jogo->mapa->qtdKits; i++) {
+        jogo->mapa->pacotes[i].estado = KIT_NO_CHAO;
+        jogo->mapa->pacotes[i].pos = jogo->mapa->pacotes[i].pos_original;
+    }
+
+   
+    jogo->jogador.pontuacao = jogo->jogador.pontuacao_entrada_fase;
+
+    jogo->portoes_abertos = true;
+    jogo->tempo_portoes = 0.0f;
+    jogo->tempo_restante = (float)jogo->mapa->tempoLimite;
+
+    ResetarEntidades(jogo->mapa, &jogo->jogador, jogo->zumbis, jogo->portoes_abertos);
+
+    return true;
 }

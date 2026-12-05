@@ -43,5 +43,6 @@ void AtualizarZumbi(Entidade *zumbi, char **mapa, bool portoes_abertos,
 // Atualiza todos os zumbis do vetor a cada frame.
 void AtualizarZumbis(Entidade *zumbis, int total_zumbis, char **mapa,
                      bool portoes_abertos, float dt);
-
+bool VerificarColisaoZumbis(const Jogador *jogador, const Entidade *zumbis, int qtd_zumbis);
+bool TratarColisaoZumbi(Save *jogo);
 #endif

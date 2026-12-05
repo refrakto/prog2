@@ -7,9 +7,9 @@ void DesenharInicio();
 
 void DesenharPausa();
 
-void DesenharVenceu();
+void DesenharVenceu(const Save *jogo);
 
-void DesenharPerdeu(Save *jogo);
+void DesenharPerdeu(const Save *jogo);
 
 void DesenharErro();
 

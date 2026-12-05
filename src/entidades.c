@@ -64,23 +64,83 @@ Posicao ProximaPosicao(Posicao atual, Direcao dir) {
         prox.coluna++;
     return prox;
 }
+bool PosicoesIguais(Posicao a, Posicao b) {
+    return (a.linha == b.linha && a.coluna == b.coluna);
+}
 
-// Reinicia posição, direção e temporizador de qualquer entidade
-void ResetarEntidades(Mapa *mapa, Jogador *jogador, Entidade *zumbis) {
-    if (jogador == NULL || zumbis == NULL)
-        return;
+// Seção 2.9 e 2.12: Reposiciona zumbi, sorteia direção válida e aguarda 0.5s
+void ResetarZumbi(Entidade *z, Posicao pos_inicial, char **mapa, bool portoes_abertos) {
+    if (z == NULL) return;
+
+    z->pos_atual = pos_inicial;
+    z->pos_anterior = pos_inicial;
+    z->tempo_acumulado = 0.0f; // Primeiro passo ocorrerá após 0.5s
+    z->dir = EscolherDirecaoZumbi(pos_inicial, DIR_NONE, mapa, portoes_abertos);
+}
+
+// Reposiciona jogador e todos os zumbis e limpa a pilha do jogador
+void ResetarEntidades(Mapa *mapa, Jogador *jogador, Entidade *zumbis, bool portoes_abertos) {
+    if (mapa == NULL || jogador == NULL || zumbis == NULL) return;
 
     jogador->base.pos_atual = mapa->jogadorInicial;
     jogador->base.pos_anterior = mapa->jogadorInicial;
-    // adicionar fazer o jogador dropar as pilhas
+    jogador->base.dir = DIR_NONE;
+    // Seção 2.12: O entregador pode voltar a agir imediatamente após reposicionar
+    jogador->base.tempo_acumulado = ObterIntervaloPasso(0);
+    jogador->qtd_kits = 0;
 
     for (int i = 0; i < mapa->qtdZumbis; i++) {
-        zumbis[i].pos_atual = mapa->zumbis[i];
-        zumbis[i].pos_anterior = mapa->zumbis[i];
-        zumbis[i].dir = DIR_NONE;
-        zumbis[i].tempo_acumulado = 0.0f;
+        ResetarZumbi(&zumbis[i], mapa->zumbis[i], mapa->terreno, portoes_abertos);
     }
 }
+
+// Seção 2.11: Ocupação da mesma célula ou cruzamento de aresta em sentidos opostos
+bool VerificarColisaoZumbis(const Jogador *jogador, const Entidade *zumbis, int qtd_zumbis) {
+    if (jogador == NULL || zumbis == NULL) return false;
+
+    for (int i = 0; i < qtd_zumbis; i++) {
+        bool mesma_celula = PosicoesIguais(jogador->base.pos_atual, zumbis[i].pos_atual);
+        bool cruzou_aresta = PosicoesIguais(jogador->base.pos_atual, zumbis[i].pos_anterior) &&
+                             PosicoesIguais(jogador->base.pos_anterior, zumbis[i].pos_atual);
+
+        if (mesma_celula || cruzou_aresta) {
+            return true; // Máximo de 1 perda de vida por atualização
+        }
+    }
+    return false;
+}
+
+
+bool TratarColisaoZumbi(Save *jogo) {
+    if (jogo == NULL || jogo->mapa == NULL) return false;
+
+    jogo->jogador.vidas--;
+    jogo->jogador.pontuacao -= 50;
+    if (jogo->jogador.pontuacao < 0) {
+        jogo->jogador.pontuacao = 0;
+    }
+
+    if (jogo->jogador.vidas <= 0) {
+        jogo->jogador.vidas = 0;
+        jogo->motivo_derrota = DERROTA_ZUMBI;
+        return false; 
+
+    
+    for (int i = 0; i < jogo->mapa->qtdKits; i++) {
+        if (jogo->mapa->pacotes[i].estado == KIT_TRANSPORTADO) {
+            jogo->mapa->pacotes[i].estado = KIT_NO_CHAO;
+            jogo->mapa->pacotes[i].pos = jogo->mapa->pacotes[i].pos_original;
+        }
+    }
+}
+
+    
+    ResetarEntidades(jogo->mapa, &jogo->jogador, jogo->zumbis, jogo->portoes_abertos);
+
+    return true;
+}
+
+
 
 // Lógica compartilhada de passo para qualquer entidade (jogador ou zumbi)
 bool MoverEntidade(Entidade *ent, char **mapa, bool portoes_abertos) {
