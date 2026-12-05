@@ -8,10 +8,15 @@ void DesenharInicio() {}
 
 void DesenharPausa() {}
 
-void DesenharVenceu() {
+void DesenharVenceu(const Save *jogo) {
     BeginDrawing();
-    DrawText("PARABENS! TODAS AS FASES FORAM CONCLUIDAS!", 340, 400, 35, GREEN);
-    DrawText("Pressione ESC para sair", 620, 460, 22, LIGHTGRAY);
+    ClearBackground(BLACK);
+    DrawText("PARABENS! TODAS AS FASES FORAM CONCLUIDAS!", 340, 360, 35, GREEN);
+    if (jogo != NULL) {
+        DrawText(TextFormat("PONTUACAO FINAL: %06d", jogo->pontuacao), 590, 420,
+                 28, RAYWHITE);
+    }
+    DrawText("Pressione ESC para sair", 620, 470, 22, LIGHTGRAY);
     EndDrawing();
 }
 
@@ -95,7 +100,7 @@ static void DesenharHUD(const Save *jogo) {
 
     // Linha 1 (40 px): vidas, pontuação (6+ dígitos), fase, tempo, kits pendentes
     DrawText(TextFormat("VIDAS %d   PONTOS %06d   FASE %d   TEMPO %02d:%02d   "
-                        "KITS PENDENTES %d",
+                        "KITS PENDENTES %d%s",
                         jogo->jogador.vidas, jogo->pontuacao, jogo->fase,
                         segsRestantes / 60, segsRestantes % 60, kitsPendentes,
                         kitsPendentes == 0 ? " (SAIDA LIBERADA!)" : ""),
