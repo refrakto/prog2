@@ -1,8 +1,8 @@
 #ifndef TIPOS_H
 #define TIPOS_H
 
-#include <stdbool.h>
 #include <raylib.h>
+#include <stdbool.h>
 
 #define MAPA_LINHAS 20
 #define MAPA_COLUNAS 40
@@ -10,6 +10,11 @@
 #define MAX_ELEMENTOS 100
 #define CAPACIDADE_PILHA 3
 #define QTD_DIRECOES 5
+
+#define MENU_INICIAL_Y 400
+#define MENU_INICIAL_ESPACAMENTO 65
+#define MENU_PAUSA_Y 320
+#define MENU_PAUSA_ESPACAMENTO 60
 
 typedef enum {
     MENU_INICIAL,
@@ -20,8 +25,17 @@ typedef enum {
     FIM_ERRO,
 } Tela;
 
-// Relacionado ao kit
-typedef enum { KIT_NO_CHAO, KIT_TRANSPORTADO, KIT_ENTREGUE } EstadoPacote;
+typedef struct {
+    int opcao_selecionada; // Índice destacado no menu atual
+    bool partida_ativa;  // true quando há partida em andamento (habilita S e V)
+    bool acao_novo_jogo; // Flag: inicia mapa1.txt (3 vidas, 0 pontos, carga
+                         // vazia)
+    bool acao_carregar; // Flag: restaura save binário (permanece no menu até V)
+    bool acao_salvar;   // Flag: grava save binário (permanece no menu)
+    bool sair_jogo;     // Flag: encerra o programa sem salvar (Q)
+    char mensagem_menu[64]; // Feedback visual (ex: "Jogo salvo!", "Save
+                            // carregado!")
+} EstadoControles;
 
 // Exigência 2.17: struct obrigatória com linha e coluna
 typedef struct {
@@ -29,11 +43,13 @@ typedef struct {
     int coluna;
 } Posicao;
 
+// Relacionado ao kit
+typedef enum { KIT_NO_CHAO, KIT_TRANSPORTADO, KIT_ENTREGUE } EstadoPacote;
+
 typedef struct {
     int id;
     char tipo;
-    Posicao pos;
-    EstadoPacote estado;
+    Posicao posInicial;
 } Pacote;
 
 typedef struct aux {
@@ -49,9 +65,9 @@ typedef struct {
 
 typedef struct {
     char **mapa;
-    int tempoLimite, qtdZumbis, qtdKits, portoesAbertos;
-    Posicao jogadorInicial, saida, zumbis[MAX_ELEMENTOS];
-    Pacote pacotes[MAX_ELEMENTOS];
+    int tempoLimite, qtdZumbis, qtdKits, portoesAbertos, pontuacaoEntrada;
+    Posicao jogadorInicial, saida, *zumbis;
+    Pacote *pacotes;
 } Fase;
 
 typedef enum { DIR_NONE, DIR_UP, DIR_DOWN, DIR_LEFT, DIR_RIGHT } Direcao;
@@ -63,12 +79,13 @@ typedef struct {
 } Entidade;
 
 typedef struct {
-    int numero_fase, jogador_vidas, jogador_totalPacotes, pontos;
+    int numero_fase, jogador_vidas, jogador_totalPacotes, pontos, kitsPendentes;
     bool portoes_abertos;
     float tempo_portoes;
     Bolsa bolsa;
     Entidade jogador, *zumbis;
     Fase *fase;
+    EstadoPacote *estado_pacotes;
 } Save;
 
 typedef struct {

@@ -4,13 +4,11 @@
 #include "tipos.h"
 
 void InicializarBolsa(Bolsa *bolsa);
-int BolsaVazia(const Bolsa *bolsa);
-int BolsaCheia(Bolsa *bolsa);
-int InserirPacote(Bolsa *bolsa, Pacote pkg);
-int DesempilharPacote(Bolsa *bolsa);
-int ConsultarTopo(Bolsa *bolsa);
+bool BolsaVazia(const Bolsa *bolsa);
+bool BolsaCheia(const Bolsa *bolsa);
+bool InserirPacote(Bolsa *bolsa, Pacote pkg);
+bool DesempilharPacote(Bolsa *bolsa);
 void LimparBolsa(Bolsa *bolsa);
 int TamanhoBolsa(const Bolsa *bolsa);
-char VerificarTopo(Bolsa *bolsa);
 
 #endif

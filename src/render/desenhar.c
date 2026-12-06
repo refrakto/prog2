@@ -9,30 +9,35 @@ void DesenharCelula(const Save *jogo, const char celula, const Posicao pos) {
     case '#':
         DrawRectangle(pos.linha, pos.coluna, TAMANHO_BLOCO, TAMANHO_BLOCO,
                       DARKGRAY);
-        break;
+        return;
     case 'A':
         DrawRectangle(pos.linha, pos.coluna, TAMANHO_BLOCO, TAMANHO_BLOCO,
                       SKYBLUE);
         DrawText("A", pos.linha + 12, pos.coluna + 10, 20, DARKBLUE);
-        break;
+        return;
     case 'B':
         DrawRectangle(pos.linha, pos.coluna, TAMANHO_BLOCO, TAMANHO_BLOCO,
                       LIME);
         DrawText("B", pos.linha + 12, pos.coluna + 10, 20, DARKGREEN);
-        break;
+        return;
     case 'C':
         DrawRectangle(pos.linha, pos.coluna, TAMANHO_BLOCO, TAMANHO_BLOCO,
                       GOLD);
         DrawText("C", pos.linha + 12, pos.coluna + 10, 20, ORANGE);
-        break;
-    case 'D':
+        return;
+    case 'S':
+        DrawRectangle(pos.linha, pos.coluna, TAMANHO_BLOCO, TAMANHO_BLOCO,
+                      PURPLE);
+        DrawText("S", pos.linha + 12, pos.coluna + 10, 20, WHITE);
+        return;
+    default:
+        DrawRectangle(pos.linha, pos.coluna, TAMANHO_BLOCO, TAMANHO_BLOCO,
+                      RAYWHITE);
+        DrawRectangleLines(pos.linha, pos.coluna, TAMANHO_BLOCO, TAMANHO_BLOCO,
+                           LIGHTGRAY);
+        if (celula != 'D')
+            return;
         if (jogo->portoes_abertos) {
-            // default
-            DrawRectangle(pos.linha, pos.coluna, TAMANHO_BLOCO, TAMANHO_BLOCO,
-                          RAYWHITE);
-            DrawRectangleLines(pos.linha, pos.coluna, TAMANHO_BLOCO,
-                               TAMANHO_BLOCO, LIGHTGRAY);
-
             // portao aberto
             DrawRectangleLines(pos.linha + 2, pos.coluna + 2, TAMANHO_BLOCO - 4,
                                TAMANHO_BLOCO - 4, BROWN);
@@ -42,17 +47,31 @@ void DesenharCelula(const Save *jogo, const char celula, const Posicao pos) {
                           BROWN);
             DrawText("D", pos.linha + 12, pos.coluna + 10, 20, WHITE);
         }
-        break;
-    case 'S':
-        DrawRectangle(pos.linha, pos.coluna, TAMANHO_BLOCO, TAMANHO_BLOCO,
-                      PURPLE);
-        DrawText("S", pos.linha + 12, pos.coluna + 10, 20, WHITE);
-        break;
-    default:
-        DrawRectangle(pos.linha, pos.coluna, TAMANHO_BLOCO, TAMANHO_BLOCO,
-                      RAYWHITE);
-        DrawRectangleLines(pos.linha, pos.coluna, TAMANHO_BLOCO, TAMANHO_BLOCO,
-                           LIGHTGRAY);
+    }
+}
+
+void DesenharPacotes(const Save *jogo) {
+    Posicao *pos;
+    for (int i = 0; i < jogo->fase->qtdKits; i++) {
+        pos = &jogo->fase->pacotes[i].posInicial;
+        if (jogo->estado_pacotes[i] != KIT_NO_CHAO)
+            continue;
+
+        switch (jogo->fase->pacotes[i].tipo) {
+        case 'a':
+            DrawCircle(pos->coluna * TAMANHO_BLOCO + TAMANHO_BLOCO / 2,
+                       pos->linha * TAMANHO_BLOCO + TAMANHO_BLOCO / 2, 8,
+                       SKYBLUE);
+            break;
+        case 'b':
+            DrawCircle(pos->coluna * TAMANHO_BLOCO + TAMANHO_BLOCO / 2,
+                       pos->linha * TAMANHO_BLOCO + TAMANHO_BLOCO / 2, 8, LIME);
+            break;
+        case 'c':
+            DrawCircle(pos->coluna * TAMANHO_BLOCO + TAMANHO_BLOCO / 2,
+                       pos->linha * TAMANHO_BLOCO + TAMANHO_BLOCO / 2, 8, GOLD);
+            break;
+        }
     }
 }
 
@@ -68,7 +87,7 @@ void DesenharHUD(const Save *jogo) {
         TextFormat("VIDAS %d   PONTOS %06d   FASE %d    TEMPO %02d:%02d   KITS "
                    "PENDENTES %d",
                    jogo->jogador_vidas, jogo->pontos, jogo->numero_fase, 0, 0,
-                   jogo->fase->qtdKits - 0
+                   jogo->kitsPendentes 
                    // a implementar: calculo de tempo e kits pendentes
         );
     const char *coluna2 = TextFormat(
@@ -78,4 +97,32 @@ void DesenharHUD(const Save *jogo) {
 
     DrawText(coluna1, 8, LINHA_HUD + 4, 32, WHITE);
     DrawText(coluna2, 8, LINHA_HUD + 44, 32, WHITE);
+}
+
+void DesenharOpcoes(const EstadoControles *ctrl, int yBase, bool partidaAtiva) {
+    const char *opcoesInativas[] = {"[N] - Novo Jogo", "[C] - Carregar",
+                                    "[Q] - Sair"};
+    const char *opcoesAtivas[] = {"[N] - Novo Jogo", "[C] - Carregar",
+                                  "[S] - Salvar", "[Q] - Sair", "[V] - Voltar"};
+    const char **opcoes;
+    int quantidade, espacamento;
+
+    if(partidaAtiva) {
+        opcoes = opcoesAtivas;
+        quantidade = 5;
+        espacamento = MENU_PAUSA_ESPACAMENTO;
+    } else {
+        opcoes = opcoesInativas;
+        quantidade = 3;
+        espacamento = MENU_INICIAL_ESPACAMENTO;
+        DrawText("Salvar [S] e Voltar [V] indisponiveis sem partida ativa", 480,
+                 yBase + 225, 22, DARKGRAY);
+    }
+
+    for (int i = 0; i < quantidade; i++) {
+        Color cor = (ctrl->opcao_selecionada == i) ? YELLOW : RAYWHITE;
+        const char *seta = (ctrl->opcao_selecionada == i) ? "> " : "  ";
+        DrawText(TextFormat("%s%s", seta, opcoes[i]), 600,
+                 yBase + i * espacamento, 34, cor);
+    }
 }

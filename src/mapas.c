@@ -5,14 +5,22 @@
 #include "tipos.h"
 
 void LiberarMapa(Fase *fase) {
-    if (fase == NULL || fase->mapa == NULL)
+    if (fase == NULL)
         return;
 
-    for (int i = 0; i < MAPA_LINHAS; i++)
-        free(fase->mapa[i]);
+    if (fase->mapa != NULL) {
+        for (int i = 0; i < MAPA_LINHAS; i++)
+            free(fase->mapa[i]);
 
-    free(fase->mapa);
+        free(fase->mapa);
+    }
     fase->mapa = NULL;
+    free(fase->zumbis);
+    fase->zumbis = NULL;
+    free(fase->pacotes);
+    fase->pacotes = NULL;
+    fase->qtdZumbis = 0;
+    fase->qtdKits = 0;
 }
 
 static int LerMapa(const char *caminhoArquivo, Fase *fase) {
@@ -21,6 +29,8 @@ static int LerMapa(const char *caminhoArquivo, Fase *fase) {
         return 0;
 
     fase->mapa = NULL;
+    fase->zumbis = NULL;
+    fase->pacotes = NULL;
     fase->qtdZumbis = 0;
     fase->qtdKits = 0;
     fase->jogadorInicial.linha = -1;
@@ -37,28 +47,10 @@ static int LerMapa(const char *caminhoArquivo, Fase *fase) {
     while ((c = fgetc(arquivo)) != '\n' && c != EOF)
         ;
 
-    fase->mapa = (char **)malloc(MAPA_LINHAS * sizeof(char *));
-    if (fase->mapa == NULL) {
-        fclose(arquivo);
-        return 0;
-    }
-
-    for (int i = 0; i < MAPA_LINHAS; i++) {
-        fase->mapa[i] = (char *)malloc((MAPA_COLUNAS + 1) * sizeof(char));
-        if (fase->mapa[i] == NULL) {
-            for (int k = 0; k < i; k++)
-                free(fase->mapa[k]);
-            free(fase->mapa);
-            fase->mapa = NULL;
-            fclose(arquivo);
-            return 0;
-        }
-    }
-
-    char linhaBuffer[MAX_ELEMENTOS];
+    char linhas[MAPA_LINHAS][MAPA_COLUNAS + 1];
+    char linhaBuffer[MAPA_COLUNAS + 3];
     for (int i = 0; i < MAPA_LINHAS; i++) {
         if (fgets(linhaBuffer, sizeof(linhaBuffer), arquivo) == NULL) {
-            LiberarMapa(fase);
             fclose(arquivo);
             return 0;
         }
@@ -66,39 +58,75 @@ static int LerMapa(const char *caminhoArquivo, Fase *fase) {
         linhaBuffer[strcspn(linhaBuffer, "\r\n")] = '\0';
 
         if ((int)strlen(linhaBuffer) < MAPA_COLUNAS) {
-            LiberarMapa(fase);
             fclose(arquivo);
             return 0;
         }
 
         for (int j = 0; j < MAPA_COLUNAS; j++) {
-            char ch = linhaBuffer[j];
+            linhas[i][j] = linhaBuffer[j];
+            if (linhas[i][j] == 'Z')
+                fase->qtdZumbis++;
+            else if (linhas[i][j] == 'a' || linhas[i][j] == 'b' ||
+                     linhas[i][j] == 'c')
+                fase->qtdKits++;
+        }
+        linhas[i][MAPA_COLUNAS] = '\0';
+    }
 
+    if (fase->qtdZumbis > 0) {
+        fase->zumbis = calloc((size_t)fase->qtdZumbis, sizeof(*fase->zumbis));
+        if (fase->zumbis == NULL) {
+            fclose(arquivo);
+            LiberarMapa(fase);
+            return 0;
+        }
+    }
+
+    if (fase->qtdKits > 0) {
+        fase->pacotes = calloc((size_t)fase->qtdKits, sizeof(*fase->pacotes));
+        if (fase->pacotes == NULL) {
+            fclose(arquivo);
+            LiberarMapa(fase);
+            return 0;
+        }
+    }
+
+    fase->mapa = calloc(MAPA_LINHAS, sizeof(*fase->mapa));
+    if (fase->mapa == NULL) {
+        fclose(arquivo);
+        LiberarMapa(fase);
+        return 0;
+    }
+
+    int indiceZumbi = 0;
+    int indiceKit = 0;
+    for (int i = 0; i < MAPA_LINHAS; i++) {
+        fase->mapa[i] = calloc(MAPA_COLUNAS + 1, sizeof(*fase->mapa[i]));
+        if (fase->mapa[i] == NULL) {
+            fclose(arquivo);
+            LiberarMapa(fase);
+            return 0;
+        }
+
+        for (int j = 0; j < MAPA_COLUNAS; j++) {
+            char ch = linhas[i][j];
             if (ch == 'P') {
-                fase->jogadorInicial.linha = i;
-                fase->jogadorInicial.coluna = j;
+                fase->jogadorInicial = (Posicao){.linha = i, .coluna = j};
                 fase->mapa[i][j] = ' ';
             } else if (ch == 'Z') {
-                if (fase->qtdZumbis < MAX_ELEMENTOS) {
-                    fase->zumbis[fase->qtdZumbis].linha = i;
-                    fase->zumbis[fase->qtdZumbis].coluna = j;
-                    fase->qtdZumbis++;
-                }
+                fase->zumbis[indiceZumbi++] = (Posicao){.linha = i, .coluna = j};
                 fase->mapa[i][j] = ' ';
             } else if (ch == 'a' || ch == 'b' || ch == 'c') {
-                if (fase->qtdKits < MAX_ELEMENTOS) {
-                    fase->pacotes[fase->qtdKits].pos.linha = i;
-                    fase->pacotes[fase->qtdKits].pos.coluna = j;
-                    fase->pacotes[fase->qtdKits].tipo = ch;
-                    fase->pacotes[fase->qtdKits].estado = KIT_NO_CHAO;
-                    fase->qtdKits++;
-                }
+                fase->pacotes[indiceKit] = (Pacote){
+                    .id = indiceKit,
+                    .tipo = ch,
+                    .posInicial = {.linha = i, .coluna = j},
+                };
+                indiceKit++;
                 fase->mapa[i][j] = ' ';
             } else {
-                if (ch == 'S') {
-                    fase->saida.linha = i;
-                    fase->saida.coluna = j;
-                }
+                if (ch == 'S')
+                    fase->saida = (Posicao){.linha = i, .coluna = j};
                 fase->mapa[i][j] = ch;
             }
         }

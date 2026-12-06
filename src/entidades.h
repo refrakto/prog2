@@ -43,4 +43,8 @@ void AtualizarZumbi(Entidade *zumbi, char **mapa, bool portoes_abertos,
 void AtualizarZumbis(Entidade *zumbis, int total_zumbis, char **mapa,
                      bool portoes_abertos, float dt);
 
+bool ColetarKit(Save *jogo);
+
+bool EntregarKit(Save *jogo);
+
 #endif

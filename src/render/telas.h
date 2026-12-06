@@ -3,13 +3,13 @@
 
 #include "../tipos.h"
 
-void TelaInicio();
+void TelaInicio(const EstadoControles *ctrl);
 
-void TelaPausa();
+void TelaPausa(const EstadoControles *ctrl);
 
-void TelaVenceu();
+void TelaVenceu(const EstadoControles *ctrl);
 
-void TelaPerdeu(const Save *jogo);
+void TelaPerdeu(const Save *jogo, const EstadoControles *ctrl);
 
 void TelaErro();
 

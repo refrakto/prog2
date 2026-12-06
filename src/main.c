@@ -1,54 +1,21 @@
 #include <raylib.h>
-#include <stdio.h>
 #include <stdlib.h>
 
-#include "bolsa.h"
+#include "controles.h"
 #include "entidades.h"
 #include "mapas.h"
 #include "render/sprites.h"
 #include "render/telas.h"
+#include "save.h"
 #include "tipos.h"
-
-int InicializarJogo(Save *jogo) {
-
-    *jogo = (Save){
-        .numero_fase = 1,
-        .jogador_totalPacotes = 0,
-        .jogador_vidas = 3,
-        .portoes_abertos = true,
-        .tempo_portoes = 0.0f,
-        .fase = malloc(sizeof(Fase)),
-    };
-
-    InicializarBolsa(&jogo->bolsa);
-
-    if (jogo->fase == NULL || !CarregarFase(jogo->numero_fase, jogo->fase)) {
-        printf("Erro critico: mapa1.txt nao encontrado ou invalido!\n");
-        free(jogo->fase);
-        return 1;
-    }
-
-    jogo->zumbis = malloc(jogo->fase->qtdZumbis * sizeof(Entidade));
-    if (jogo->zumbis == NULL) {
-        LiberarMapa(jogo->fase);
-        free(jogo->fase);
-        jogo->fase = NULL;
-        return 1;
-    }
-
-    ResetarEntidades(jogo);
-
-    return 0;
-}
 
 int main() {
     Save jogo;
-    Tela tela = JOGO;
+    Tela tela = MENU_INICIAL;
     Sprites sprites;
+    EstadoControles ctrl;
 
-    int erro;
-    if ((erro = InicializarJogo(&jogo)))
-        return erro;
+    InicializarControles(&ctrl);
 
     InitWindow(1600, 880, "Projeto Prog2 - Teste das 3 Fases");
     SetTargetFPS(60);
@@ -57,7 +24,7 @@ int main() {
         return -1;
 
     while (!WindowShouldClose()) {
-
+        ProcessarControles(&jogo, &tela, &ctrl);
         float dt = GetFrameTime();
 
         switch (tela) {
@@ -70,16 +37,16 @@ int main() {
             TelaFase(&jogo, &sprites);
             break;
         case MENU_INICIAL:
-            TelaInicio();
+            TelaInicio(&ctrl);
             break;
         case MENU_PAUSA:
-            TelaPausa();
+            TelaPausa(&ctrl);
             break;
         case FIM_VENCEU:
-            TelaVenceu();
+            TelaVenceu(&ctrl);
             break;
         case FIM_PERDEU:
-            TelaPerdeu(&jogo);
+            TelaPerdeu(&jogo, &ctrl);
             break;
         default:
             TelaErro();
@@ -90,5 +57,6 @@ int main() {
     CloseWindow();
     LiberarMapa(jogo.fase);
     free(jogo.zumbis);
+    free(jogo.estado_pacotes);
     free(jogo.fase);
 }

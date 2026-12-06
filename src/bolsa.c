@@ -17,8 +17,14 @@ int TamanhoBolsa(const Bolsa *b) {
     return tamanho;
 }
 
-int BolsaVazia(const Bolsa *b) {
+bool BolsaVazia(const Bolsa *b) {
     if (b->topo == NULL)
+        return true;
+    return false;
+}
+
+bool BolsaCheia(const Bolsa *b) {
+    if (TamanhoBolsa(b) >= 3)
         return true;
     return false;
 }
@@ -33,7 +39,7 @@ void ExibirBolsa(Bolsa *b) {
     printf("\"\n");
 }
 
-int InserirPacote(Bolsa *b, Pacote pkg) {
+bool InserirPacote(Bolsa *b, Pacote pkg) {
     Pont novo = (Pont)malloc(sizeof(Elemento));
     if (novo == NULL)
         return false;
@@ -45,7 +51,7 @@ int InserirPacote(Bolsa *b, Pacote pkg) {
     return true;
 }
 
-int DesempilharPacote(Bolsa *b) {
+bool DesempilharPacote(Bolsa *b) {
     if (b->topo == NULL)
         return false;
 
@@ -53,7 +59,7 @@ int DesempilharPacote(Bolsa *b) {
     b->topo = b->topo->prox;
     free(apagar);
 
-    return 1;
+    return true;
 }
 
 void LimparBolsa(Bolsa *b) {

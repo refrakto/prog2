@@ -1,3 +1,4 @@
+#include "bolsa.h"
 #include "tipos.h"
 #include <raylib.h>
 #include <stddef.h>
@@ -139,6 +140,98 @@ void AtualizarJogador(Save *jogo, float dt) {
         if (MoverEntidade(ent, jogo->fase->mapa, jogo->portoes_abertos))
             ent->tempo_acumulado = 0.0f;
     }
+}
+
+// Coleta explícita de kit ao pressionar ESPAÇO sobre um kit no chão (Seções 2.7
+// e 2.8)
+bool ColetarKit(Save *jogo) {
+    if (jogo == NULL || jogo->fase == NULL || BolsaCheia(&jogo->bolsa)) {
+        return false;
+    }
+    EstadoPacote *estados = jogo->estado_pacotes;
+    Pacote *pacotes = jogo->fase->pacotes;
+    Posicao *pos_jogador = &jogo->jogador.pos_atual;
+
+    for (int i = 0; i < jogo->fase->qtdKits; i++) {
+        if (estados[i] == KIT_NO_CHAO &&
+            pacotes[i].posInicial.linha == pos_jogador->linha &&
+            pacotes[i].posInicial.coluna == pos_jogador->coluna) {
+
+            Pacote pkg = {i, pacotes[i].tipo, pacotes[i].posInicial};
+            if (InserirPacote(&jogo->bolsa, pkg)) {
+                estados[i] = KIT_TRANSPORTADO;
+                jogo->jogador_totalPacotes = TamanhoBolsa(&jogo->bolsa);
+            }
+            return true;
+        }
+    }
+
+    return false;
+}
+
+// Entrega explícita do kit do topo ao pressionar ESPAÇO sobre um abrigo
+// (Seções 2.7 e 2.14)
+bool EntregarKit(Save *jogo) {
+    if (jogo == NULL || jogo->fase == NULL || jogo->fase->mapa == NULL) {
+        return false;
+    }
+
+    int lin = jogo->jogador.pos_atual.linha;
+    int col = jogo->jogador.pos_atual.coluna;
+    if (lin < 0 || lin >= MAPA_LINHAS || col < 0 || col >= MAPA_COLUNAS) {
+        return false;
+    }
+
+    char celula = jogo->fase->mapa[lin][col];
+    if (celula != 'A' && celula != 'B' && celula != 'C') {
+        return false;
+    }
+
+    if (BolsaVazia(&jogo->bolsa)) {
+        return false;
+    }
+
+    Pacote *topo = &jogo->bolsa.topo->pkg;
+    char tipoEsperado = (char)(celula - 'A' + 'a');
+    // seja qual for a letra na célula, esse calculo transforma na versão
+    // minúscula dela.
+
+    if (topo->tipo != tipoEsperado) {
+        return false;
+    }
+
+    if (topo->id < 0 || topo->id >= jogo->fase->qtdKits ||
+        jogo->estado_pacotes == NULL ||
+        jogo->fase->pacotes[topo->id].id != topo->id ||
+        jogo->fase->pacotes[topo->id].tipo != topo->tipo ||
+        jogo->estado_pacotes[topo->id] != KIT_TRANSPORTADO) {
+        return false;
+    }
+
+    int idTopo = topo->id;
+    if (!DesempilharPacote(&jogo->bolsa))
+        return false;
+
+    jogo->estado_pacotes[idTopo] = KIT_ENTREGUE;
+    jogo->jogador_totalPacotes = TamanhoBolsa(&jogo->bolsa);
+    jogo->pontos += 100;
+    jogo->kitsPendentes -= 1;
+
+    return true;
+}
+
+// Kits pendentes = kits no chão + kits transportados (Seção 2.5)
+int ContarKitsPendentes(const Save *jogo) {
+    if (jogo == NULL) {
+        return 0;
+    }
+    int pendentes = 0;
+    for (int i = 0; i < jogo->fase->qtdKits; i++) {
+        if (jogo->estado_pacotes[i] != KIT_ENTREGUE) {
+            pendentes++;
+        }
+    }
+    return pendentes;
 }
 
 // Escolhe uma direção válida respeitando a regra de evitar reversão
