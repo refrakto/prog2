@@ -19,15 +19,14 @@ Posicao ProximaPosicao(Posicao atual, Direcao dir);
 
 // Reinicia posição, direção e temporizador de qualquer entidade para o estado
 // inicial.
-void ResetarEntidade(Entidade *ent);
+void ResetarEntidades(Save *jogo);
 
 // Tenta mover uma entidade uma célula na direção atual (retorna true se o passo
 // ocorreu).
 bool MoverEntidade(Entidade *ent, char **mapa, bool portoes_abertos);
 
 // Atualiza o jogador conforme entrada do teclado e intervalo baseado na carga.
-void AtualizarJogador(Jogador *jogador, char **mapa, bool portoes_abertos,
-                      float dt);
+void AtualizarJogador(Save *jogo, float dt);
 
 // Escolhe uma direção válida respeitando a regra de evitar reversão.
 Direcao EscolherDirecaoZumbi(Posicao pos, Direcao dir_atual, char **mapa,
