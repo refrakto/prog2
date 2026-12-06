@@ -1,26 +1,16 @@
-typedef int TIPOCHAVE;
-typedef struct {
-    TIPOCHAVE chave;
-    char kit;
-} REGISTRO;
+#ifndef BOLSA_H
+#define BOLSA_H
 
-typedef struct aux {
-    REGISTRO reg;
-    struct aux *prox;
-} ELEMENTO;
+#include "tipos.h"
 
-typedef ELEMENTO *PONT;
+void InicializarBolsa(Bolsa *bolsa);
+int BolsaVazia(const Bolsa *bolsa);
+int BolsaCheia(Bolsa *bolsa);
+int InserirPacote(Bolsa *bolsa, Pacote pkg);
+int DesempilharPacote(Bolsa *bolsa);
+int ConsultarTopo(Bolsa *bolsa);
+void LimparBolsa(Bolsa *bolsa);
+int TamanhoBolsa(const Bolsa *bolsa);
+char VerificarTopo(Bolsa *bolsa);
 
-typedef struct {
-    PONT topo;
-} BOLSA;
-
-void inicializarBolsa(BOLSA *bolsa);
-int bolsaVazia(BOLSA *bolsa);
-int bolsaCheia(BOLSA *bolsa);
-int inserirKit(BOLSA *bolsa, REGISTRO reg);
-int desempilharKit(BOLSA *bolsa);
-int consultarTopo(BOLSA *bolsa);
-void limparBolsa(BOLSA *bolsa);
-int tamanhoBolsa(BOLSA *bolsa);
-char verificarTopo(BOLSA *bolsa);
+#endif

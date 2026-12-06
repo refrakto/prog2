@@ -1,5 +1,5 @@
-#include <raylib.h>
 #include "tipos.h"
+#include <raylib.h>
 #include <stddef.h>
 
 // Retorna o intervalo mínimo entre passos conforme a carga (Tabela 2 do PDF)
@@ -21,16 +21,16 @@ float ObterIntervaloPasso(int qtd_kits) {
 // Verifica se a célula está dentro da grade e não é obstáculo
 bool PodeMover(char **mapa, int lin, int col, bool portoes_abertos) {
     if (mapa == NULL || lin < 0 || lin >= MAPA_LINHAS || col < 0 ||
-        col >= MAPA_COLUNAS) {
+        col >= MAPA_COLUNAS)
         return false; // Limites da matriz
-    }
+
     char celula = mapa[lin][col];
-    if (celula == '#') {
+    if (celula == '#')
         return false; // Parede intransponível
-    }
-    if (celula == 'D' && !portoes_abertos) {
+
+    if (celula == 'D' && !portoes_abertos)
         return false; // Portão de contenção fechado
-    }
+
     return true; // Piso (' '), kits ('a','b','c'), abrigos ('A','B','C') e
                  // saída ('S') são transitáveis
 }
@@ -66,48 +66,49 @@ Posicao ProximaPosicao(Posicao atual, Direcao dir) {
 }
 
 // Reinicia posição, direção e temporizador de qualquer entidade
-void ResetarEntidades(Mapa *mapa, Jogador *jogador, Entidade *zumbis) {
-    if (jogador == NULL || zumbis == NULL)
-        return;
+void ResetarEntidades(Save *jogo) {
 
-    jogador->base.pos_atual = mapa->jogadorInicial;
-    jogador->base.pos_anterior = mapa->jogadorInicial;
+    jogo->jogador.pos_atual = jogo->fase->jogadorInicial;
+    jogo->jogador.pos_anterior = jogo->fase->jogadorInicial;
+    jogo->jogador.dir = DIR_NONE;
+    jogo->jogador.tempo_acumulado = 0.0f;
     // adicionar fazer o jogador dropar as pilhas
 
-    for (int i = 0; i < mapa->qtdZumbis; i++) {
-        zumbis[i].pos_atual = mapa->zumbis[i];
-        zumbis[i].pos_anterior = mapa->zumbis[i];
-        zumbis[i].dir = DIR_NONE;
-        zumbis[i].tempo_acumulado = 0.0f;
+    if (jogo->zumbis == NULL)
+        return;
+
+    for (int i = 0; i < jogo->fase->qtdZumbis; i++) {
+        jogo->zumbis[i].pos_atual = jogo->fase->zumbis[i];
+        jogo->zumbis[i].pos_anterior = jogo->fase->zumbis[i];
+        jogo->zumbis[i].dir = DIR_NONE;
+        jogo->zumbis[i].tempo_acumulado = 0.0f;
     }
 }
 
 // Lógica compartilhada de passo para qualquer entidade (jogador ou zumbi)
 bool MoverEntidade(Entidade *ent, char **mapa, bool portoes_abertos) {
-    if (ent == NULL || ent->dir == DIR_NONE) {
+    if (ent == NULL || ent->dir == DIR_NONE)
         return false;
-    }
 
     Posicao destino = ProximaPosicao(ent->pos_atual, ent->dir);
-    if (!PodeMover(mapa, destino.linha, destino.coluna, portoes_abertos)) {
+
+    if (!PodeMover(mapa, destino.linha, destino.coluna, portoes_abertos))
         return false;
-    }
 
     ent->pos_anterior = ent->pos_atual;
     ent->pos_atual = destino;
+
     return true;
 }
 
 // Movimentação do jogador (estende MoverEntidade com leitura de teclas e
 // intervalo por carga)
-void AtualizarJogador(Jogador *jogador, char **mapa, bool portoes_abertos,
-                      float dt) {
-    if (jogador == NULL) {
+void AtualizarJogador(Save *jogo, float dt) {
+    if (jogo == NULL)
         return;
-    }
 
-    Entidade *ent = &jogador->base;
-    float intervalo = ObterIntervaloPasso(jogador->qtd_kits);
+    Entidade *ent = &jogo->jogador;
+    float intervalo = ObterIntervaloPasso(jogo->jogador_totalPacotes);
 
     if (ent->tempo_acumulado < intervalo) {
         ent->tempo_acumulado += dt;
@@ -129,16 +130,14 @@ void AtualizarJogador(Jogador *jogador, char **mapa, bool portoes_abertos,
 
     // Se nenhuma tecla está pressionada, não anda (mas preserva tempo_acumulado
     // para responder sem atraso)
-    if (dir_desejada == DIR_NONE) {
+    if (dir_desejada == DIR_NONE)
         return;
-    }
 
     // 2. Só tenta dar o passo se já cumpriu o tempo mínimo de espera
     if (ent->tempo_acumulado >= intervalo) {
-        if (MoverEntidade(ent, mapa, portoes_abertos)) {
-            // Só consome o tempo se o movimento foi bem-sucedido (Seção 2.6)
+        // Só consome o tempo se o movimento foi bem-sucedido (Seção 2.6)
+        if (MoverEntidade(ent, jogo->fase->mapa, jogo->portoes_abertos))
             ent->tempo_acumulado = 0.0f;
-        }
     }
 }
 
@@ -173,34 +172,19 @@ Direcao EscolherDirecaoZumbi(Posicao pos, Direcao dir_atual, char **mapa,
     }
 
     // Beco sem saída: só resta voltar
-    if (pode_reverter) {
+    if (pode_reverter)
         return oposta;
-    }
 
     // Totalmente cercado (ex: preso por portões fechados)
     return DIR_NONE;
 }
 
-/* Inicializa ou reposiciona um zumbi (usado ao carregar mapa ou após colisão)
-void ResetarZumbi(Entidade *z, char **mapa, bool portoes_abertos) {
-    if (z == NULL) {
-        return;
-    }
-    ResetarEntidade(z); // Garante que o 1º passo ocorra após 0.5s
-    z->dir =
-        EscolherDirecaoZumbi(z->pos_atual, DIR_NONE, mapa, portoes_abertos);
-}
-*/
-
-// Movimentação de um zumbi (estende MoverEntidade com direção automática e
-// intervalo fixo de 0.5s)
 void AtualizarZumbi(Entidade *zumbi, char **mapa, bool portoes_abertos,
                     float dt) {
     const float INTERVALO_ZUMBI = 0.5f; // 2 blocos/s
 
-    if (zumbi == NULL) {
+    if (zumbi == NULL)
         return;
-    }
 
     zumbi->tempo_acumulado += dt;
 
@@ -215,9 +199,8 @@ void AtualizarZumbi(Entidade *zumbi, char **mapa, bool portoes_abertos,
 
             // Executa o passo se houver direção válida; caso contrário fica
             // parado até o próximo intervalo
-            if (!MoverEntidade(zumbi, mapa, portoes_abertos)) {
+            if (!MoverEntidade(zumbi, mapa, portoes_abertos))
                 zumbi->pos_anterior = zumbi->pos_atual;
-            }
         }
     }
 }
@@ -225,11 +208,9 @@ void AtualizarZumbi(Entidade *zumbi, char **mapa, bool portoes_abertos,
 // Atualiza TODOS os zumbis do vetor a cada frame
 void AtualizarZumbis(Entidade *zumbis, int total_zumbis, char **mapa,
                      bool portoes_abertos, float dt) {
-    if (zumbis == NULL) {
+    if (zumbis == NULL)
         return;
-    }
 
-    for (int i = 0; i < total_zumbis; i++) {
+    for (int i = 0; i < total_zumbis; i++)
         AtualizarZumbi(&zumbis[i], mapa, portoes_abertos, dt);
-    }
 }

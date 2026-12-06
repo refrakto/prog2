@@ -1,64 +1,66 @@
 #include <stdio.h>
 #include <stdlib.h>
-#include "bolsa.h"
 
-#define MAX 3
-#define true 1
-#define false 0
+#include "tipos.h"
 
-void inicializarBolsa(BOLSA *b) { b->topo = NULL; }
+void InicializarBolsa(Bolsa *b) { b->topo = NULL; }
 
-int tamanhoBolsa(BOLSA *b) {
+int TamanhoBolsa(const Bolsa *b) {
     int tamanho = 0;
-    PONT atual = b->topo;
+    Pont atual = b->topo;
+
     while (atual != NULL) {
         tamanho++;
         atual = atual->prox;
     }
+
     return tamanho;
 }
 
-int bolsaVazia(BOLSA *b) {
+int BolsaVazia(const Bolsa *b) {
     if (b->topo == NULL)
         return true;
     return false;
 }
 
-void exibirBolsa(BOLSA *b) {
-    PONT end = b->topo;
+void ExibirBolsa(Bolsa *b) {
+    Pont end = b->topo;
     printf("Bolsa: \" ");
     while (end != NULL) {
-        printf("%i ", end->reg.chave);
+        printf("%i ", end->pkg.id);
         end = end->prox;
     }
     printf("\"\n");
 }
 
-int inserirKit(BOLSA *b, REGISTRO reg) {
-    PONT novo = (PONT)malloc(sizeof(ELEMENTO));
-    if (novo == NULL) {
+int InserirPacote(Bolsa *b, Pacote pkg) {
+    Pont novo = (Pont)malloc(sizeof(Elemento));
+    if (novo == NULL)
         return false;
-    }
-    novo->reg = reg;
+
+    novo->pkg = pkg;
     novo->prox = b->topo;
     b->topo = novo;
+
     return true;
 }
 
-int desempilharKit(BOLSA *b) {
+int DesempilharPacote(Bolsa *b) {
     if (b->topo == NULL)
         return false;
-    PONT apagar = b->topo;
+
+    Pont apagar = b->topo;
     b->topo = b->topo->prox;
     free(apagar);
+
     return 1;
 }
 
-void limparBolsa(BOLSA *b) {
-    PONT apagar;
-    PONT posicao = b->topo;
-    while (posicao != NULL) {
+void LimparBolsa(Bolsa *b) {
+    Pont apagar;
+    Pont posicao = b->topo;
 
+    while (posicao != NULL) {
         apagar = posicao;
         posicao = posicao->prox;
         free(apagar);
@@ -67,8 +69,8 @@ void limparBolsa(BOLSA *b) {
     b->topo = NULL;
 }
 
-char verificarTopo(BOLSA *b) {
+char VerificarTopo(Bolsa *b) {
     if (b->topo == NULL)
         return -1;
-    return b->topo->reg.kit;
+    return b->topo->pkg.tipo;
 }

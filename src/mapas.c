@@ -4,34 +4,31 @@
 
 #include "tipos.h"
 
-void LiberarMapa(Mapa *dados) {
-    if (dados == NULL || dados->terreno == NULL) {
+void LiberarMapa(Fase *fase) {
+    if (fase == NULL || fase->mapa == NULL)
         return;
-    }
-    for (int i = 0; i < MAPA_LINHAS; i++) {
-        free(dados->terreno[i]);
-    }
-    free(dados->terreno);
-    dados->terreno = NULL;
+
+    for (int i = 0; i < MAPA_LINHAS; i++)
+        free(fase->mapa[i]);
+
+    free(fase->mapa);
+    fase->mapa = NULL;
 }
 
-static int LerArquivoMapa(const char *caminhoArquivo, Mapa *dados) {
+static int LerMapa(const char *caminhoArquivo, Fase *fase) {
     FILE *arquivo = fopen(caminhoArquivo, "r");
-    if (arquivo == NULL) {
+    if (arquivo == NULL)
         return 0;
-    }
 
-    dados->terreno = NULL;
-    dados->qtdZumbis = 0;
-    dados->qtdKits = 0;
-    dados->portoesAbertos = 0;
-    dados->jogadorInicial.linha = -1;
-    dados->jogadorInicial.coluna = -1;
-    dados->saida.linha = -1;
-    dados->saida.coluna = -1;
+    fase->mapa = NULL;
+    fase->qtdZumbis = 0;
+    fase->qtdKits = 0;
+    fase->jogadorInicial.linha = -1;
+    fase->jogadorInicial.coluna = -1;
+    fase->saida.linha = -1;
+    fase->saida.coluna = -1;
 
-    if (fscanf(arquivo, "%d", &dados->tempoLimite) != 1 ||
-        dados->tempoLimite <= 0) {
+    if (fscanf(arquivo, "%d", &fase->tempoLimite) != 1 || fase->tempoLimite <= 0) {
         fclose(arquivo);
         return 0;
     }
@@ -40,19 +37,19 @@ static int LerArquivoMapa(const char *caminhoArquivo, Mapa *dados) {
     while ((c = fgetc(arquivo)) != '\n' && c != EOF)
         ;
 
-    dados->terreno = (char **)malloc(MAPA_LINHAS * sizeof(char *));
-    if (dados->terreno == NULL) {
+    fase->mapa = (char **)malloc(MAPA_LINHAS * sizeof(char *));
+    if (fase->mapa == NULL) {
         fclose(arquivo);
         return 0;
     }
 
     for (int i = 0; i < MAPA_LINHAS; i++) {
-        dados->terreno[i] = (char *)malloc((MAPA_COLUNAS + 1) * sizeof(char));
-        if (dados->terreno[i] == NULL) {
+        fase->mapa[i] = (char *)malloc((MAPA_COLUNAS + 1) * sizeof(char));
+        if (fase->mapa[i] == NULL) {
             for (int k = 0; k < i; k++)
-                free(dados->terreno[k]);
-            free(dados->terreno);
-            dados->terreno = NULL;
+                free(fase->mapa[k]);
+            free(fase->mapa);
+            fase->mapa = NULL;
             fclose(arquivo);
             return 0;
         }
@@ -61,7 +58,7 @@ static int LerArquivoMapa(const char *caminhoArquivo, Mapa *dados) {
     char linhaBuffer[MAX_ELEMENTOS];
     for (int i = 0; i < MAPA_LINHAS; i++) {
         if (fgets(linhaBuffer, sizeof(linhaBuffer), arquivo) == NULL) {
-            LiberarMapa(dados);
+            LiberarMapa(fase);
             fclose(arquivo);
             return 0;
         }
@@ -69,7 +66,7 @@ static int LerArquivoMapa(const char *caminhoArquivo, Mapa *dados) {
         linhaBuffer[strcspn(linhaBuffer, "\r\n")] = '\0';
 
         if ((int)strlen(linhaBuffer) < MAPA_COLUNAS) {
-            LiberarMapa(dados);
+            LiberarMapa(fase);
             fclose(arquivo);
             return 0;
         }
@@ -78,62 +75,62 @@ static int LerArquivoMapa(const char *caminhoArquivo, Mapa *dados) {
             char ch = linhaBuffer[j];
 
             if (ch == 'P') {
-                dados->jogadorInicial.linha = i;
-                dados->jogadorInicial.coluna = j;
-                dados->terreno[i][j] = ' ';
+                fase->jogadorInicial.linha = i;
+                fase->jogadorInicial.coluna = j;
+                fase->mapa[i][j] = ' ';
             } else if (ch == 'Z') {
-                if (dados->qtdZumbis < MAX_ELEMENTOS) {
-                    dados->zumbis[dados->qtdZumbis].linha = i;
-                    dados->zumbis[dados->qtdZumbis].coluna = j;
-                    dados->qtdZumbis++;
+                if (fase->qtdZumbis < MAX_ELEMENTOS) {
+                    fase->zumbis[fase->qtdZumbis].linha = i;
+                    fase->zumbis[fase->qtdZumbis].coluna = j;
+                    fase->qtdZumbis++;
                 }
-                dados->terreno[i][j] = ' ';
+                fase->mapa[i][j] = ' ';
             } else if (ch == 'a' || ch == 'b' || ch == 'c') {
-                if (dados->qtdKits < MAX_ELEMENTOS) {
-                    dados->pacotes[dados->qtdKits].pos.linha = i;
-                    dados->pacotes[dados->qtdKits].pos.coluna = j;
-                    dados->pacotes[dados->qtdKits].tipo = ch;
-                    dados->pacotes[dados->qtdKits].estado = KIT_NO_CHAO;
-                    dados->qtdKits++;
+                if (fase->qtdKits < MAX_ELEMENTOS) {
+                    fase->pacotes[fase->qtdKits].pos.linha = i;
+                    fase->pacotes[fase->qtdKits].pos.coluna = j;
+                    fase->pacotes[fase->qtdKits].tipo = ch;
+                    fase->pacotes[fase->qtdKits].estado = KIT_NO_CHAO;
+                    fase->qtdKits++;
                 }
-                dados->terreno[i][j] = ' ';
+                fase->mapa[i][j] = ' ';
             } else {
                 if (ch == 'S') {
-                    dados->saida.linha = i;
-                    dados->saida.coluna = j;
+                    fase->saida.linha = i;
+                    fase->saida.coluna = j;
                 }
-                dados->terreno[i][j] = ch;
+                fase->mapa[i][j] = ch;
             }
         }
-        dados->terreno[i][MAPA_COLUNAS] = '\0';
+        fase->mapa[i][MAPA_COLUNAS] = '\0';
     }
 
     fclose(arquivo);
 
     // Validação obrigatória: todo mapa precisa ter Jogador (P) e Saída (S)
-    if (dados->jogadorInicial.linha == -1 || dados->saida.linha == -1) {
-        LiberarMapa(dados);
+    if (fase->jogadorInicial.linha == -1 || fase->saida.linha == -1) {
+        LiberarMapa(fase);
         return 0;
     }
 
     return 1;
 }
 
-int CarregarFase(int numeroFase, Mapa *dados) {
-    if (dados == NULL || numeroFase <= 0)
+int CarregarFase(int numeroFase, Fase *f) {
+    if (f == NULL || numeroFase <= 0)
         return 0;
 
     char caminho[MAX_ELEMENTOS];
 
     // 1. Tenta primeiro na pasta raiz de execução (padrão da avaliação)
     snprintf(caminho, sizeof(caminho), "mapa%d.txt", numeroFase);
-    if (LerArquivoMapa(caminho, dados)) {
+
+    if (LerMapa(caminho, f))
         return 1;
-    }
 
     // 2. Se não achar na raiz, tenta na pasta include/mapas/
     snprintf(caminho, sizeof(caminho), "include/mapas/mapa%d.txt", numeroFase);
-    return LerArquivoMapa(caminho, dados);
+    return LerMapa(caminho, f);
 }
 
 void AtualizarPortoes(bool *portoes_abertos, float *tempo_portoes, float dt) {
