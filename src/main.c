@@ -11,7 +11,7 @@
 
 int main() {
     Save jogo;
-    Tela tela = MENU_INICIAL;
+    Tela tela = TELA_INICIAL;
     Sprites sprites;
     EstadoControles ctrl;
 
@@ -19,6 +19,7 @@ int main() {
 
     InitWindow(1600, 880, "Projeto Prog2 - Teste das 3 Fases");
     SetTargetFPS(60);
+    SetExitKey(KEY_Q);
 
     if (!CarregarSprites(&sprites))
         return -1;
@@ -28,24 +29,33 @@ int main() {
         float dt = GetFrameTime();
 
         switch (tela) {
-        case JOGO:
+        case TELA_JOGO:
+            if (AtualizarCronometro(&jogo.tempo_jogo, dt)) {
+                if (!ReiniciarFasePorTempo(&jogo)) {
+                    tela = TELA_PERDEU;
+                    continue;
+                }
+            }
             AtualizarPortoes(&(jogo.portoes_abertos), &jogo.tempo_portoes, dt);
             AtualizarJogador(&jogo, dt);
             AtualizarZumbis(jogo.zumbis, jogo.fase->qtdZumbis, jogo.fase->mapa,
                             jogo.portoes_abertos, dt);
-
+            if (VerificarColisaoZumbis(&jogo.jogador, jogo.zumbis,
+                                       jogo.fase->qtdZumbis))
+                if (TratarColisaoZumbi(&jogo, &tela))
+                    break;
             TelaFase(&jogo, &sprites);
             break;
-        case MENU_INICIAL:
+        case TELA_INICIAL:
             TelaInicio(&ctrl);
             break;
-        case MENU_PAUSA:
+        case TELA_PAUSA:
             TelaPausa(&ctrl);
             break;
-        case FIM_VENCEU:
+        case TELA_VENCEU:
             TelaVenceu(&ctrl);
             break;
-        case FIM_PERDEU:
+        case TELA_PERDEU:
             TelaPerdeu(&jogo, &ctrl);
             break;
         default:

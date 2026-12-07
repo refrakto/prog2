@@ -13,4 +13,8 @@ void LiberarMapa(Fase *fase);
 
 void AtualizarPortoes(bool *portoes_abertos, float *tempo_portoes, float dt);
 
+bool AtualizarCronometro(float *tempo_restante, float dt);
+
+bool ReiniciarFasePorTempo(Save *jogo);
+
 #endif

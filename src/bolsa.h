@@ -10,5 +10,6 @@ bool InserirPacote(Bolsa *bolsa, Pacote pkg);
 bool DesempilharPacote(Bolsa *bolsa);
 void LimparBolsa(Bolsa *bolsa);
 int TamanhoBolsa(const Bolsa *bolsa);
+int ListarBolsa(const Bolsa *b, Pacote saida[CAPACIDADE_PILHA]);
 
 #endif

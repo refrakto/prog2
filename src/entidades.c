@@ -1,4 +1,5 @@
 #include "bolsa.h"
+#include "save.h"
 #include "tipos.h"
 #include <raylib.h>
 #include <stddef.h>
@@ -232,6 +233,67 @@ int ContarKitsPendentes(const Save *jogo) {
         }
     }
     return pendentes;
+}
+
+bool PosicoesIguais(Posicao a, Posicao b) {
+    return (a.linha == b.linha && a.coluna == b.coluna);
+}
+
+bool VerificarColisaoZumbis(const Entidade *jogador, const Entidade *zumbis,
+                            int qtd_zumbis) {
+    if (jogador == NULL || zumbis == NULL)
+        return false;
+
+    for (int i = 0; i < qtd_zumbis; i++) {
+        bool mesma_celula =
+            PosicoesIguais(jogador->pos_atual, zumbis[i].pos_atual);
+        bool cruzou_aresta =
+            PosicoesIguais(jogador->pos_atual, zumbis[i].pos_anterior) &&
+            PosicoesIguais(jogador->pos_anterior, zumbis[i].pos_atual);
+
+        if (mesma_celula || cruzou_aresta) {
+            return true; // Máximo de 1 perda de vida por atualização
+        }
+    }
+    return false;
+}
+
+bool TratarColisaoZumbi(Save *jogo, Tela *tela) {
+    if (jogo == NULL || jogo->fase == NULL)
+        return false;
+
+    jogo->jogador_vidas--;
+    jogo->pontos -= 50;
+    if (jogo->pontos < 0)
+        jogo->pontos = 0;
+
+    if (jogo->jogador_vidas <= 0) {
+        jogo->jogador_vidas = 0;
+        *tela = TELA_PERDEU;
+        return false;
+    }
+
+    for (int i = 0; i < jogo->fase->qtdKits; i++)
+        if (jogo->estado_pacotes[i] == KIT_TRANSPORTADO) {
+            jogo->estado_pacotes[i] = KIT_NO_CHAO;
+            LimparBolsa(&jogo->bolsa);
+        }
+
+    ResetarEntidades(jogo);
+
+    return true;
+}
+
+bool PassarFase(Save *jogo) {
+    char celula = jogo->fase->mapa[jogo->jogador.pos_atual.linha]
+                                  [jogo->jogador.pos_atual.coluna];
+    if (celula == 'S' && jogo->kitsPendentes == 0) {
+        jogo->pontos += jogo->tempo_jogo;
+        IniciarFase(jogo, jogo->numero_fase + 1, jogo->pontos,
+                    jogo->jogador_vidas);
+        return true;
+    }
+    return false;
 }
 
 // Escolhe uma direção válida respeitando a regra de evitar reversão

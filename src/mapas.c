@@ -2,6 +2,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "save.h"
 #include "tipos.h"
 
 void LiberarMapa(Fase *fase) {
@@ -38,7 +39,8 @@ static int LerMapa(const char *caminhoArquivo, Fase *fase) {
     fase->saida.linha = -1;
     fase->saida.coluna = -1;
 
-    if (fscanf(arquivo, "%d", &fase->tempoLimite) != 1 || fase->tempoLimite <= 0) {
+    if (fscanf(arquivo, "%d", &fase->tempoLimite) != 1 ||
+        fase->tempoLimite <= 0) {
         fclose(arquivo);
         return 0;
     }
@@ -114,7 +116,8 @@ static int LerMapa(const char *caminhoArquivo, Fase *fase) {
                 fase->jogadorInicial = (Posicao){.linha = i, .coluna = j};
                 fase->mapa[i][j] = ' ';
             } else if (ch == 'Z') {
-                fase->zumbis[indiceZumbi++] = (Posicao){.linha = i, .coluna = j};
+                fase->zumbis[indiceZumbi++] =
+                    (Posicao){.linha = i, .coluna = j};
                 fase->mapa[i][j] = ' ';
             } else if (ch == 'a' || ch == 'b' || ch == 'c') {
                 fase->pacotes[indiceKit] = (Pacote){
@@ -167,4 +170,30 @@ void AtualizarPortoes(bool *portoes_abertos, float *tempo_portoes, float dt) {
         *portoes_abertos = !(*portoes_abertos);
         *tempo_portoes -= 4.0f;
     }
+}
+
+bool AtualizarCronometro(float *tempo_restante, float dt) {
+    if (tempo_restante == NULL)
+        return false;
+
+    *tempo_restante -= dt;
+    if (*tempo_restante <= 0.0f) {
+        *tempo_restante = 0.0f;
+        return true;
+    }
+    return false;
+}
+
+bool ReiniciarFasePorTempo(Save *jogo) {
+    if (jogo == NULL || jogo->fase == NULL)
+        return false;
+
+    jogo->jogador_vidas--;
+    if (jogo->jogador_vidas <= 0) {
+        jogo->jogador_vidas = 0;
+        return false;
+    }
+
+    IniciarFase(jogo, jogo->numero_fase, jogo->pontos, jogo->jogador_vidas);
+    return true;
 }

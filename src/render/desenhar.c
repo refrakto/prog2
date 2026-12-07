@@ -51,25 +51,32 @@ void DesenharCelula(const Save *jogo, const char celula, const Posicao pos) {
 }
 
 void DesenharPacotes(const Save *jogo) {
-    Posicao *pos;
+    Posicao pos;
     for (int i = 0; i < jogo->fase->qtdKits; i++) {
-        pos = &jogo->fase->pacotes[i].posInicial;
+        pos = jogo->fase->pacotes[i].posInicial;
         if (jogo->estado_pacotes[i] != KIT_NO_CHAO)
             continue;
 
+        pos.coluna *= TAMANHO_BLOCO;
+        pos.linha *= TAMANHO_BLOCO;
+        pos.coluna += TAMANHO_BLOCO/2;
+        pos.linha += TAMANHO_BLOCO/2;
         switch (jogo->fase->pacotes[i].tipo) {
         case 'a':
-            DrawCircle(pos->coluna * TAMANHO_BLOCO + TAMANHO_BLOCO / 2,
-                       pos->linha * TAMANHO_BLOCO + TAMANHO_BLOCO / 2, 8,
+            DrawCircle(pos.coluna,
+                       pos.linha, 16,
                        SKYBLUE);
+            DrawText("a", pos.coluna-6, pos.linha-12, 24, BLUE );
             break;
         case 'b':
-            DrawCircle(pos->coluna * TAMANHO_BLOCO + TAMANHO_BLOCO / 2,
-                       pos->linha * TAMANHO_BLOCO + TAMANHO_BLOCO / 2, 8, LIME);
+            DrawCircle(pos.coluna,
+                       pos.linha, 16, LIME);
+            DrawText("b", pos.coluna-6, pos.linha-12, 24, GREEN );
             break;
         case 'c':
-            DrawCircle(pos->coluna * TAMANHO_BLOCO + TAMANHO_BLOCO / 2,
-                       pos->linha * TAMANHO_BLOCO + TAMANHO_BLOCO / 2, 8, GOLD);
+            DrawCircle(pos.coluna,
+                       pos.linha, 16, GOLD);
+            DrawText("c", pos.coluna-6, pos.linha-12, 24, YELLOW );
             break;
         }
     }
@@ -83,11 +90,15 @@ void DesenharEntidade(const Texture *sprite, const Entidade *ent) {
 void DesenharHUD(const Save *jogo) {
     DrawRectangle(0, LINHA_HUD, 1600, 80, PURPLE);
 
+    int tempoRestante = jogo->tempo_jogo > 0.0f ? (int)jogo->tempo_jogo : 0;
+    int minutos = tempoRestante / 60;
+    int segundos = tempoRestante % 60;
+
     const char *coluna1 =
         TextFormat("VIDAS %d   PONTOS %06d   FASE %d    TEMPO %02d:%02d   KITS "
                    "PENDENTES %d",
-                   jogo->jogador_vidas, jogo->pontos, jogo->numero_fase, 0, 0,
-                   jogo->kitsPendentes 
+                   jogo->jogador_vidas, jogo->pontos, jogo->numero_fase, minutos, segundos,
+                   jogo->kitsPendentes
                    // a implementar: calculo de tempo e kits pendentes
         );
     const char *coluna2 = TextFormat(
@@ -107,7 +118,7 @@ void DesenharOpcoes(const EstadoControles *ctrl, int yBase, bool partidaAtiva) {
     const char **opcoes;
     int quantidade, espacamento;
 
-    if(partidaAtiva) {
+    if (partidaAtiva) {
         opcoes = opcoesAtivas;
         quantidade = 5;
         espacamento = MENU_PAUSA_ESPACAMENTO;
