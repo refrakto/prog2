@@ -75,6 +75,18 @@ void LimparBolsa(Bolsa *b) {
     b->topo = NULL;
 }
 
+int ListarBolsa(const Bolsa *b, Pacote saida[CAPACIDADE_PILHA]) {
+    int qtd = TamanhoBolsa(b);
+    if (qtd > CAPACIDADE_PILHA)
+        qtd = CAPACIDADE_PILHA;
+
+    int i = qtd - 1;
+    for (Pont atual = b->topo; atual != NULL && i >= 0; atual = atual->prox)
+        saida[i--] = atual->pkg;
+
+    return qtd;
+}
+
 char VerificarTopo(Bolsa *b) {
     if (b->topo == NULL)
         return -1;

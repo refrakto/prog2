@@ -47,4 +47,11 @@ bool ColetarKit(Save *jogo);
 
 bool EntregarKit(Save *jogo);
 
+bool VerificarColisaoZumbis(const Entidade *jogador, const Entidade *zumbis,
+                            int qtd_zumbis);
+
+bool TratarColisaoZumbi(Save *jogo, Tela *tela);
+
+bool PassarFase(Save *jogo);
+
 #endif

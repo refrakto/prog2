@@ -17,13 +17,18 @@
 #define MENU_PAUSA_ESPACAMENTO 60
 
 typedef enum {
-    MENU_INICIAL,
-    JOGO,
-    MENU_PAUSA,
-    FIM_VENCEU,
-    FIM_PERDEU,
-    FIM_ERRO,
+    TELA_INICIAL,
+    TELA_JOGO,
+    TELA_PAUSA,
+    TELA_VENCEU,
+    TELA_PERDEU,
+    TELA_ERRO,
 } Tela;
+
+typedef enum {
+    DERROTA_ZUMBI,
+    DERROTA_TEMPO,
+} MotivoDerrota;
 
 typedef struct {
     int opcao_selecionada; // Índice destacado no menu atual
@@ -32,7 +37,6 @@ typedef struct {
                          // vazia)
     bool acao_carregar; // Flag: restaura save binário (permanece no menu até V)
     bool acao_salvar;   // Flag: grava save binário (permanece no menu)
-    bool sair_jogo;     // Flag: encerra o programa sem salvar (Q)
     char mensagem_menu[64]; // Feedback visual (ex: "Jogo salvo!", "Save
                             // carregado!")
 } EstadoControles;
@@ -81,7 +85,7 @@ typedef struct {
 typedef struct {
     int numero_fase, jogador_vidas, jogador_totalPacotes, pontos, kitsPendentes;
     bool portoes_abertos;
-    float tempo_portoes;
+    float tempo_portoes, tempo_jogo;
     Bolsa bolsa;
     Entidade jogador, *zumbis;
     Fase *fase;

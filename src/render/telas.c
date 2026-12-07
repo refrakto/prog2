@@ -37,7 +37,9 @@ void TelaPausa(const EstadoControles *ctrl) {
 
 void TelaVenceu(const EstadoControles *ctrl) {
     BeginDrawing();
-    DrawText("PARABENS! TODAS AS FASES FORAM CONCLUIDAS!", 340, 400, 35, GREEN);
+    ClearBackground(BLACK);
+    DrawText("PARABENS! VOCÊ É UM DESOCUPADO!", 340, 200, 35, GREEN);
+    DrawText("VÁ ESTUDAR PROG2!!!", 340, 240, 35, RED);
     DesenharOpcoes(ctrl, MENU_INICIAL_Y, false);
     EndDrawing();
 }
