@@ -21,7 +21,7 @@ Requisitos:
 - Utilizar MSYS2 ou Linux.
 
 
-Em seu terminal, rode `make`. Os binários resultantes estarão na pasta `saida`.
+Em seu terminal, rode `make` na raiz do projeto. Os binários resultantes estarão na pasta `saida`.
 
 # Desenvolver
 
