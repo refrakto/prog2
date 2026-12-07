@@ -6,7 +6,6 @@
 #include "mapas.h"
 #include "render/sprites.h"
 #include "render/telas.h"
-#include "save.h"
 #include "tipos.h"
 
 int main() {

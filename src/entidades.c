@@ -284,13 +284,13 @@ bool TratarColisaoZumbi(Save *jogo, Tela *tela) {
     return true;
 }
 
-bool PassarFase(Save *jogo) {
+int PassarFase(Save *jogo) {
     char celula = jogo->fase->mapa[jogo->jogador.pos_atual.linha]
                                   [jogo->jogador.pos_atual.coluna];
     if (celula == 'S' && jogo->kitsPendentes == 0) {
         jogo->pontos += jogo->tempo_jogo;
-        IniciarFase(jogo, jogo->numero_fase + 1, jogo->pontos,
-                    jogo->jogador_vidas);
+        if (IniciarFase(jogo, jogo->numero_fase + 1, jogo->pontos,
+                    jogo->jogador_vidas)) return -1;
         return true;
     }
     return false;

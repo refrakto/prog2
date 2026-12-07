@@ -52,6 +52,6 @@ bool VerificarColisaoZumbis(const Entidade *jogador, const Entidade *zumbis,
 
 bool TratarColisaoZumbi(Save *jogo, Tela *tela);
 
-bool PassarFase(Save *jogo);
+int PassarFase(Save *jogo);
 
 #endif

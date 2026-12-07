@@ -54,7 +54,8 @@ void ProcessarControles(Save *jogo, Tela *tela, EstadoControles *ctrl) {
         if (IsKeyPressed(KEY_SPACE)) {
             ColetarKit(jogo);
             EntregarKit(jogo);
-            PassarFase(jogo);
+            if (PassarFase(jogo) < 0)
+                *tela = TELA_VENCEU;
         }
 
         break;
@@ -69,7 +70,7 @@ void ProcessarControles(Save *jogo, Tela *tela, EstadoControles *ctrl) {
             return;
         }
         if (IsKeyPressed(KEY_C)) {
-            ExecutarCarregar(ctrl,jogo);
+            ExecutarCarregar(ctrl, jogo);
             *tela = TELA_PAUSA; // Permanece no menu agora com V disponível
             ctrl->opcao_selecionada = 4; // Destaca "V - Voltar"
             return;
@@ -92,7 +93,7 @@ void ProcessarControles(Save *jogo, Tela *tela, EstadoControles *ctrl) {
                     if (i == 0)
                         ExecutarNovoJogo(tela, ctrl, jogo);
                     else if (i == 1) {
-                        ExecutarCarregar(ctrl,jogo);
+                        ExecutarCarregar(ctrl, jogo);
                         *tela = TELA_PAUSA;
                         ctrl->opcao_selecionada = 4;
                     } else if (i == 2)
@@ -106,7 +107,7 @@ void ProcessarControles(Save *jogo, Tela *tela, EstadoControles *ctrl) {
             if (ctrl->opcao_selecionada == 0)
                 ExecutarNovoJogo(tela, ctrl, jogo);
             else if (ctrl->opcao_selecionada == 1) {
-                ExecutarCarregar(ctrl,jogo);
+                ExecutarCarregar(ctrl, jogo);
                 *tela = TELA_PAUSA;
                 ctrl->opcao_selecionada = 4;
             } else if (ctrl->opcao_selecionada == 2)
@@ -184,7 +185,7 @@ void ProcessarControles(Save *jogo, Tela *tela, EstadoControles *ctrl) {
 
     case TELA_ERRO:
         if (IsKeyPressed(KEY_Q))
-         CloseWindow();
+            CloseWindow();
         if (IsKeyPressed(KEY_N) || IsKeyPressed(KEY_ENTER)) {
             ctrl->opcao_selecionada = 0;
             *tela = TELA_INICIAL;
