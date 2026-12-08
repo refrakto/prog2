@@ -29,9 +29,6 @@ void LiberarPartida(Save *jogo) {
 }
 
 int IniciarFase(Save *jogo, int numero_fase, int pontuacao, int vidas) {
-    if (jogo == NULL)
-        return 1;
-
     // Libera a fase/partida anterior antes de sobrescrever a struct
     // (Secao 2.17: liberar memoria ao substituir fase ou partida)
     LiberarPartida(jogo);

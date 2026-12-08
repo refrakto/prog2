@@ -59,12 +59,15 @@ ifeq ($(PLATFORM),mingw)
 CPPFLAGS += -I/usr/x86_64-w64-mingw32ucrt/include
 LDFLAGS += -L/usr/x86_64-w64-mingw32ucrt/lib
 endif
-LDLIBS += -lraylib -lopengl32 -lgdi32 -lwinmm
+LDFLAGS += -static
+LDLIBS += -lraylib -lglfw3 -lopengl32 -lgdi32 -lwinmm
 else
-LDLIBS += -lraylib -lm -lpthread -ldl -lX11
+RAYLIB_DIR ?= vendor/raylib/src
+CPPFLAGS += -I$(RAYLIB_DIR)
+LDLIBS += $(RAYLIB_DIR)/libraylib.a -lGL -lm -lpthread -ldl -lrt -lX11
 endif
 
-.PHONY: all run clean
+.PHONY: all run clean FORCE
 
 all: $(TARGET)
 
@@ -73,13 +76,15 @@ run:
 	@$(MAKE) --no-print-directory MODE=debug
 	./saida/$(NOME)_debug$(EXE)
 
-$(TARGET): $(OBJS)
+$(TARGET): $(OBJS) FORCE
 	@mkdir -p $(@D)
 	$(CC) $(OBJS) -o $@ $(LDFLAGS) $(LDLIBS)
 
-$(BUILD)/%.o: $(SRC_DIR)/%.c
+$(BUILD)/%.o: $(SRC_DIR)/%.c Makefile
 	@mkdir -p $(@D)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o $@
+
+FORCE:
 
 clean:
 	rm -rf build
