@@ -62,9 +62,7 @@ endif
 LDFLAGS += -static
 LDLIBS += -lraylib -lglfw3 -lopengl32 -lgdi32 -lwinmm
 else
-RAYLIB_DIR ?= vendor/raylib/src
-CPPFLAGS += -I$(RAYLIB_DIR)
-LDLIBS += $(RAYLIB_DIR)/libraylib.a -lGL -lm -lpthread -ldl -lrt -lX11
+LDLIBS += -Wl,-Bstatic -lraylib -Wl,-Bdynamic -lGL -lm -lpthread -ldl -lrt -lX11
 endif
 
 .PHONY: all run clean FORCE
@@ -80,7 +78,7 @@ $(TARGET): $(OBJS) FORCE
 	@mkdir -p $(@D)
 	$(CC) $(OBJS) -o $@ $(LDFLAGS) $(LDLIBS)
 
-$(BUILD)/%.o: $(SRC_DIR)/%.c Makefile
+$(BUILD)/%.o: $(SRC_DIR)/%.c makefile
 	@mkdir -p $(@D)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o $@
 
