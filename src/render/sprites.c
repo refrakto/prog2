@@ -12,8 +12,13 @@ static int CarregarTexturaSprite(Texture *Sprite, const char *nomeArquivo,
     if (!FileExists(caminho)) {
         // 2. Se não achar na raiz, tenta na pasta include/sprites/
         snprintf(caminho, sizeof(caminho), "include/sprites/%s", nomeArquivo);
-        if (!FileExists(caminho))
-            return 0;
+        if (!FileExists(caminho)) {
+            // 3. Quando o executavel e iniciado pela pasta saida/
+            snprintf(caminho, sizeof(caminho), "../include/sprites/%s",
+                     nomeArquivo);
+            if (!FileExists(caminho))
+                return 0;
+        }
     }
 
     Image img = LoadImage(caminho);

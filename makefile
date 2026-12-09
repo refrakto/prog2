@@ -4,7 +4,7 @@ WARN    := -Wall -Wextra
 LDFLAGS :=
 LDLIBS  :=
 PLATFORM ?= host
-IS_MINGW := $(if $(filter mingw,$(PLATFORM)),1,$(if $(filter Windows_NT,$(OS)),1,))
+IS_MINGW := $(if $(filter mingw,$(PLATFORM)),1,$(if $(filter Windows_NT,$(OS)),1,$(if $(filter UCRT64,$(MSYSTEM)),1)))
 
 ifeq ($(OS),Windows_NT)
 ifneq ($(MSYSTEM),UCRT64)
@@ -33,7 +33,9 @@ EXE   := .exe
 endif
 
 ifeq ($(PLATFORM),mingw)
+ifneq ($(MSYSTEM),UCRT64)
 CC := x86_64-w64-mingw32ucrt-gcc
+endif
 endif
 
 # Objetos separados por modo, para nao misturar flags de release e debug
@@ -55,9 +57,11 @@ CPPFLAGS := $(INCS) -MMD -MP
 CFLAGS   := $(STD) $(WARN) $(OPT)
 
 ifeq ($(IS_MINGW),1)
+ifneq ($(MSYSTEM),UCRT64)
 ifeq ($(PLATFORM),mingw)
 CPPFLAGS += -I/usr/x86_64-w64-mingw32ucrt/include
 LDFLAGS += -L/usr/x86_64-w64-mingw32ucrt/lib
+endif
 endif
 LDFLAGS += -static
 LDLIBS += -lraylib -lglfw3 -lopengl32 -lgdi32 -lwinmm
