@@ -9,7 +9,7 @@
 #include "tipos.h"
 
 int main() {
-    Save jogo;
+    Save jogo = {0};
     Tela tela = TELA_INICIAL;
     Sprites sprites;
     EstadoControles ctrl;

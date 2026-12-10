@@ -4,7 +4,7 @@ WARN    := -Wall -Wextra
 LDFLAGS :=
 LDLIBS  :=
 PLATFORM ?= host
-IS_MINGW := $(if $(filter mingw,$(PLATFORM)),1,$(if $(filter Windows_NT,$(OS)),1,))
+IS_MINGW := $(if $(filter mingw,$(PLATFORM)),1,$(if $(filter Windows_NT,$(OS)),1,$(if $(filter UCRT64,$(MSYSTEM)),1)))
 
 ifeq ($(OS),Windows_NT)
 ifneq ($(MSYSTEM),UCRT64)
@@ -33,7 +33,9 @@ EXE   := .exe
 endif
 
 ifeq ($(PLATFORM),mingw)
+ifneq ($(MSYSTEM),UCRT64)
 CC := x86_64-w64-mingw32ucrt-gcc
+endif
 endif
 
 # Objetos separados por modo, para nao misturar flags de release e debug
@@ -55,16 +57,23 @@ CPPFLAGS := $(INCS) -MMD -MP
 CFLAGS   := $(STD) $(WARN) $(OPT)
 
 ifeq ($(IS_MINGW),1)
+ifneq ($(MSYSTEM),UCRT64)
 ifeq ($(PLATFORM),mingw)
 CPPFLAGS += -I/usr/x86_64-w64-mingw32ucrt/include
 LDFLAGS += -L/usr/x86_64-w64-mingw32ucrt/lib
 endif
-LDLIBS += -lraylib -lopengl32 -lgdi32 -lwinmm
+endif
+LDFLAGS += -static -mwindows
+LDLIBS += -lraylib
+ifeq ($(MSYSTEM),UCRT64)
+LDLIBS += -l:libglfw3.dll.a
+endif
+LDLIBS += -lopengl32 -lgdi32 -lwinmm
 else
-LDLIBS += -lraylib -lm -lpthread -ldl -lX11
+LDLIBS += -Wl,-Bstatic -lraylib -Wl,-Bdynamic -lGL -lm -lpthread -ldl -lrt -lX11
 endif
 
-.PHONY: all run clean
+.PHONY: all run clean FORCE
 
 all: $(TARGET)
 
@@ -73,13 +82,15 @@ run:
 	@$(MAKE) --no-print-directory MODE=debug
 	./saida/$(NOME)_debug$(EXE)
 
-$(TARGET): $(OBJS)
+$(TARGET): $(OBJS) FORCE
 	@mkdir -p $(@D)
 	$(CC) $(OBJS) -o $@ $(LDFLAGS) $(LDLIBS)
 
-$(BUILD)/%.o: $(SRC_DIR)/%.c
+$(BUILD)/%.o: $(SRC_DIR)/%.c makefile
 	@mkdir -p $(@D)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o $@
+
+FORCE:
 
 clean:
 	rm -rf build

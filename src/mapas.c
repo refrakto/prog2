@@ -161,6 +161,11 @@ int CarregarFase(int numeroFase, Fase *f) {
 
     // 2. Se não achar na raiz, tenta na pasta include/mapas/
     snprintf(caminho, sizeof(caminho), "include/mapas/mapa%d.txt", numeroFase);
+    if (LerMapa(caminho, f))
+        return 1;
+
+    // 3. Quando o executavel e iniciado pela pasta saida/
+    snprintf(caminho, sizeof(caminho), "../include/mapas/mapa%d.txt", numeroFase);
     return LerMapa(caminho, f);
 }
 

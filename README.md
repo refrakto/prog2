@@ -16,9 +16,9 @@ Na primeira execução, o Docker compila a raylib para Linux e Windows, o que po
 ## 2. Compilar pelo Make
 > Apenas compila os binários do seu sistema.
 
-Requisitos: 
-- ter a biblioteca raylib instalada no seu sistema.
-- Utilizar MSYS2 ou Linux.
+Requisitos:
+- ter a biblioteca raylib instalada no seu ambiente.
+- Utilizar MSYS2-UCRT64 ou Linux.
 
 
 Em seu terminal, rode `make` na raiz do projeto. Os binários resultantes estarão na pasta `saida`.
