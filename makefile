@@ -63,8 +63,12 @@ CPPFLAGS += -I/usr/x86_64-w64-mingw32ucrt/include
 LDFLAGS += -L/usr/x86_64-w64-mingw32ucrt/lib
 endif
 endif
-LDFLAGS += -static
-LDLIBS += -lraylib -lopengl32 -lgdi32 -lwinmm
+LDFLAGS += -static -mwindows
+LDLIBS += -lraylib
+ifeq ($(MSYSTEM),UCRT64)
+LDLIBS += -l:libglfw3.dll.a
+endif
+LDLIBS += -lopengl32 -lgdi32 -lwinmm
 else
 LDLIBS += -Wl,-Bstatic -lraylib -Wl,-Bdynamic -lGL -lm -lpthread -ldl -lrt -lX11
 endif
